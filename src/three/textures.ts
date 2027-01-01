@@ -860,31 +860,31 @@ export function paintBillboardCanvas(
   ctx.stroke();
 
   ctx.fillStyle = "#1f2937";
-  ctx.font = "800 29px 'Inter', system-ui, sans-serif";
-  ctx.fillText(`Available Plots (${availableIds.length} of 80):`, 40, 260);
+  ctx.font = "800 27px 'Inter', system-ui, sans-serif";
+  ctx.fillText(`Available Plots (${availableIds.length} of 80):`, 46, 258);
 
   ctx.fillStyle = "#15803d";
-  ctx.font = "800 29px 'Inter', system-ui, sans-serif";
-  const maxWidth = W - 80;
+  ctx.font = "800 25px 'Inter', system-ui, sans-serif";
+  const maxWidth = W - 104;
   let line = "";
-  let y = 314;
-  const lineH = 42;
+  let y = 304;
+  const lineH = 38;
 
   const list = availableIds.length > 0 ? availableIds : ["All 80 plots currently booked"];
   for (let i = 0; i < list.length; i++) {
     const token = i < list.length - 1 ? `${list[i]}, ` : list[i];
     const test = line + token;
     if (ctx.measureText(test).width > maxWidth && line.length > 0) {
-      ctx.fillText(line.trimEnd(), 40, y);
+      ctx.fillText(line.trimEnd(), 46, y);
       line = token;
       y += lineH;
-      if (y > H - 108) break;
+      if (y > H - 104) break;
     } else {
       line = test;
     }
   }
-  if (line && y <= H - 96) {
-    ctx.fillText(line.trimEnd(), 40, y);
+  if (line && y <= H - 94) {
+    ctx.fillText(line.trimEnd(), 46, y);
   }
 
   ctx.fillStyle = "#111827";

@@ -156,11 +156,11 @@ export function CarVisitBar() {
 
       {/* Floating CAD-Accurate Live Mini-Map Radar (Top-Left Game Corner) */}
       <div className="hidden sm:flex fixed top-[106px] xl:top-[74px] left-3 z-40 glass-panel-strong rounded-2xl border border-emerald-400/35 p-2 flex-col gap-1.5 shadow-2xl">
-        <div className="flex items-center justify-between px-1">
+        <div className="flex items-center justify-between gap-2 px-1">
           <span className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">
-            Live Estate Radar
+            Estate Radar
           </span>
-          <span className="text-[9px] font-mono text-slate-300">
+          <span className="text-[9px] font-mono text-amber-300">
             {carDriveMode === "manual" ? "FREE DRIVE" : "AUTO"}
           </span>
         </div>

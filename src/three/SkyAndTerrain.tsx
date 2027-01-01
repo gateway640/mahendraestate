@@ -1,14 +1,14 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { Suspense, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
   EXISTING_DRAIN_CENTERLINE,
-  SITE_SURROUNDING_POINTS,
 } from "@/data/mahendraLayout";
 import type { SceneLightingState } from "./lightingConfig";
 import { getTextureLibrary } from "./textures";
+import { Turangi3ddWorldTerrain } from "./vfxAssets";
 import type { GroundStyle, Point2D } from "@/types/plot";
 
 /**
@@ -169,7 +169,7 @@ export function buildRibbonGeometry(
   return geo;
 }
 
-function AnimatedWaterMaterial({
+export function AnimatedWaterMaterial({
   deepColor,
   shallowColor,
   skyHorizon,
@@ -271,141 +271,46 @@ export function TerrainAndWater({
 }) {
   const tex = useMemo(() => getTextureLibrary(), []);
 
-  // Flat Godavari delta agricultural terrain with sunken Existing Drain channel!
-  const terrainGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(540, 540, 140, 140);
-    geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position as THREE.BufferAttribute;
-    const drainCurve = new THREE.CatmullRomCurve3(
-      EXISTING_DRAIN_CENTERLINE.map(([x, z]) => new THREE.Vector3(x, 0, z))
-    );
-    const drainSamples = drainCurve.getSpacedPoints(48);
-
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      let minDrainDist = 999;
-      for (const dp of drainSamples) {
-        const d = Math.hypot(x - dp.x, z - dp.z);
-        if (d < minDrainDist) minDrainDist = d;
-      }
-
-      const distOut = Math.hypot(
-        Math.max(0, Math.max(-60 - x, x - 75)),
-        Math.max(0, Math.max(-42 - z, z - 42))
-      );
-
-      // Carve realistic sunken earthen trench along Existing Drain (y = -0.22 center)
-      const drainDip =
-        minDrainDist < 2.2
-          ? -0.22 * (1 - THREE.MathUtils.smoothstep(minDrainDist, 0.7, 2.2))
-          : 0;
-
-      if (distOut < 12) {
-        pos.setY(i, -0.025 + drainDip);
-      } else {
-        const rise = Math.min(2.8, Math.max(0, (distOut - 55) * 0.02));
-        const ripple = Math.sin(x * 0.025) * Math.cos(z * 0.025) * 0.55 * Math.min(1, distOut / 95);
-        pos.setY(i, -0.025 + rise + ripple + drainDip);
-      }
-    }
-    geo.computeVertexNormals();
-    return geo;
-  }, []);
-
   // Sunken Existing Drain bank & deep natural agricultural canal water
   const drainBankGeo = useMemo(
-    () => buildRibbonGeometry(EXISTING_DRAIN_CENTERLINE, 3.0, 64, -0.09),
+    () => buildRibbonGeometry(EXISTING_DRAIN_CENTERLINE, 2.8, 64, -0.01),
     []
   );
   const drainWaterGeo = useMemo(
-    () => buildRibbonGeometry(EXISTING_DRAIN_CENTERLINE, 1.5, 64, -0.045),
+    () => buildRibbonGeometry(EXISTING_DRAIN_CENTERLINE, 1.45, 64, 0.015),
     []
   );
 
-  // 3D Raised Earthen Paddy Bunds surrounding the estate in Turangi fields!
-  const paddyBunds = useMemo(
-    () => [
-      { pos: [-78, 0.03, -8] as [number, number, number], w: 46, d: 0.45, rot: 0.04 },
-      { pos: [-78, 0.03, 18] as [number, number, number], w: 48, d: 0.45, rot: 0.04 },
-      { pos: [-66, 0.03, 4] as [number, number, number], w: 0.45, d: 54, rot: 0.08 },
-      { pos: [-96, 0.03, 6] as [number, number, number], w: 0.45, d: 58, rot: 0.05 },
-      { pos: [-12, 0.03, 34] as [number, number, number], w: 92, d: 0.48, rot: -0.02 },
-      { pos: [-4, 0.03, 56] as [number, number, number], w: 108, d: 0.48, rot: 0.02 },
-      { pos: [-34, 0.03, 45] as [number, number, number], w: 0.48, d: 38, rot: 0.05 },
-      { pos: [12, 0.03, 45] as [number, number, number], w: 0.48, d: 38, rot: 0.05 },
-      { pos: [-10, 0.03, -34] as [number, number, number], w: 95, d: 0.48, rot: -0.06 },
-      { pos: [-36, 0.03, -46] as [number, number, number], w: 0.48, d: 36, rot: 0.03 },
-      { pos: [8, 0.03, -44] as [number, number, number], w: 0.48, d: 38, rot: 0.03 },
-    ],
-    []
-  );
-
-  const pond1 = SITE_SURROUNDING_POINTS.northPond1;
-  const pond2 = SITE_SURROUNDING_POINTS.northPond2;
-
+  // Outer agricultural apron skirt sits safely BELOW & OUTSIDE 3dd.blend (-196 units) so zero patches ever poke through!
   return (
     <group>
-      {groundStyle === "countryside" && (
+      {groundStyle !== "maquette" && (
         <>
-          <mesh geometry={terrainGeo} receiveShadow name="countryside-terrain">
+          <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow name="horizon-terrain">
+            <ringGeometry args={[196, 540, 48]} />
             <meshStandardMaterial
               map={tex.paddyTerrainMap}
               bumpMap={tex.paddyTerrainBump}
-              bumpScale={0.07}
+              bumpScale={0.05}
               roughness={0.94}
               metalness={0}
-              color="#9cb57d"
+              color="#789c54"
             />
           </mesh>
-
-          {/* Real 3D Earthen Paddy Bund Ridges surrounding the site */}
-          {paddyBunds.map((b, i) => (
-            <mesh key={`pb${i}`} position={b.pos} rotation={[0, b.rot, 0]} receiveShadow castShadow>
-              <boxGeometry args={[b.w, 0.14, b.d]} />
-              <meshStandardMaterial color="#677c43" roughness={0.96} />
-            </mesh>
-          ))}
-
-          {/* Northeast Aquaculture / Fish Ponds across NH-216 (verified on satellite!) */}
-          {[
-            { pos: pond1, w: 18, d: 13 },
-            { pos: pond2, w: 19, d: 13 },
-          ].map((p, idx) => (
-            <group key={idx} position={[p.pos[0], 0, p.pos[1]]}>
-              {/* Raised earthen bund border */}
-              <mesh position={[0, 0.04, 0]} receiveShadow>
-                <boxGeometry args={[p.w + 1.8, 0.14, p.d + 1.8]} />
-                <meshStandardMaterial color="#807452" roughness={0.95} />
+          <Suspense
+            fallback={
+              <mesh position={[0, -0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow name="countryside-terrain">
+                <planeGeometry args={[440, 440]} />
+                <meshStandardMaterial map={tex.paddyTerrainMap} color="#9ab878" roughness={0.94} />
               </mesh>
-              <mesh position={[0, 0.115, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <planeGeometry args={[p.w, p.d]} />
-                <AnimatedWaterMaterial
-                  deepColor="#255d5e"
-                  shallowColor="#43877f"
-                  skyHorizon={lighting.skyHorizon}
-                  nightFactor={lighting.nightFactor}
-                />
-              </mesh>
+            }
+          >
+            {/* Actual 3dd.blend 3D Turangi terrain + StudioOSM z18 aerial map directly under Sri Mahendra Estates! */}
+            <group name={groundStyle === "satellite" ? "satellite-terrain" : "countryside-terrain"}>
+              <Turangi3ddWorldTerrain />
             </group>
-          ))}
+          </Suspense>
         </>
-      )}
-
-      {groundStyle === "satellite" && (
-        <mesh
-          position={[0, -0.02, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          receiveShadow
-          name="satellite-terrain"
-        >
-          <planeGeometry args={[440, 440]} />
-          <meshStandardMaterial
-            map={tex.satelliteGroundMap}
-            roughness={0.92}
-            metalness={0}
-          />
-        </mesh>
       )}
 
       {groundStyle === "maquette" && (
@@ -420,7 +325,7 @@ export function TerrainAndWater({
         </mesh>
       )}
 
-      {/* Sunken Existing Drain (authentic coastal agricultural channel!) */}
+      {/* Existing Agricultural Drain bordering NE Edge & Flowing Under Entrance Culvert */}
       <mesh geometry={drainBankGeo} receiveShadow>
         <meshStandardMaterial color="#495f34" roughness={0.96} side={THREE.DoubleSide} />
       </mesh>

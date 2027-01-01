@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
+  CULVERT_BRIDGE_POS,
   EXISTING_DRAIN_CENTERLINE,
   STREET_LAMPS,
   TRAFFIC_INTERNAL_AVENUE,
@@ -16,6 +17,7 @@ import {
 import { getRealisticTextures } from "./proceduralAlphaTextures";
 import { getTextureLibrary } from "./textures";
 import { sampleRoadElevation } from "./carPhysics";
+import { VfxStreetLamp, VfxTrafficCar } from "./vfxAssets";
 import type { GroundStyle, Point2D } from "@/types/plot";
 
 function buildCurvedPalmFrondGeo(): THREE.BufferGeometry {
@@ -198,9 +200,9 @@ function RealisticBroadleafTrees({ trees }: { trees: TreePlacement[] }) {
 
   return (
     <group>
-      {/* Crisp whitewashed concrete/terracotta tree-guard rings around avenue trees */}
+      {/* Crisp whitewashed concrete curb planter rings around avenue trees */}
       <instancedMesh ref={pitRef} args={[undefined, undefined, broadleaf.length]} receiveShadow>
-        <cylinderGeometry args={[0.33, 0.38, 0.08, 12]} />
+        <cylinderGeometry args={[0.19, 0.22, 0.06, 12]} />
         <meshStandardMaterial color="#f1ede4" roughness={0.82} />
       </instancedMesh>
       <instancedMesh ref={trunkRef} args={[undefined, undefined, broadleaf.length]} castShadow receiveShadow>
@@ -319,11 +321,16 @@ function DrainBankReeds() {
     const curve = new THREE.CatmullRomCurve3(
       EXISTING_DRAIN_CENTERLINE.map(([x, z]) => new THREE.Vector3(x, 0.04, z))
     );
+    const [culvX, culvZ] = CULVERT_BRIDGE_POS;
     const out: Array<{ pos: [number, number]; rot: number; sc: number }> = [];
     for (let i = 0; i < 42; i++) {
       const p = curve.getPointAt(i / 41);
       const side = i % 2 === 0 ? 1 : -1;
-      out.push({ pos: [p.x + side * 1.1, p.z + side * 0.5], rot: i * 1.1, sc: 0.8 + (i % 3) * 0.22 });
+      const rx = p.x + side * 1.1;
+      const rz = p.z + side * 0.5;
+      // Keep reeds cleanly off the concrete Culvert Bridge slab!
+      if (Math.hypot(rx - culvX - 0.4, rz - culvZ) < 3.6) continue;
+      out.push({ pos: [rx, rz], rot: i * 1.1, sc: 0.8 + (i % 3) * 0.22 });
     }
     return out;
   }, []);
@@ -351,45 +358,16 @@ function DrainBankReeds() {
 
 function SolarStreetLamps({ nightFactor }: { nightFactor: number }) {
   const tex = useMemo(() => getTextureLibrary(), []);
-  const rTex = useMemo(() => getRealisticTextures(), []);
 
   return (
     <group>
       {STREET_LAMPS.map((lamp, idx) => (
         <group key={idx} position={[lamp.pos[0], 0.08, lamp.pos[1]]} rotation={[0, lamp.rotY, 0]}>
-          <mesh position={[0, 0.1, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.085, 0.115, 0.2, 8]} />
-            <meshStandardMaterial color="#b4b0a8" roughness={0.88} />
-          </mesh>
-          <mesh position={[0, 0.98, 0]} castShadow>
-            <cylinderGeometry args={[0.026, 0.05, 1.76, 8]} />
-            <meshStandardMaterial color="#96a0ab" metalness={0.84} roughness={0.32} />
-          </mesh>
-          <mesh position={[0.25, 1.82, 0]} rotation={[0, 0, -0.22]} castShadow>
-            <boxGeometry args={[0.5, 0.036, 0.04]} />
-            <meshStandardMaterial color="#7b8591" metalness={0.8} roughness={0.34} />
-          </mesh>
-          <mesh position={[-0.02, 1.95, 0]} rotation={[0.24, 0, 0.12]} castShadow>
-            <boxGeometry args={[0.3, 0.022, 0.22]} />
-            <meshStandardMaterial map={rTex.solarPanelMap} metalness={0.68} roughness={0.18} />
-          </mesh>
-          <mesh position={[0.46, 1.75, 0]}>
-            <boxGeometry args={[0.22, 0.048, 0.12]} />
-            <meshStandardMaterial color="#2f353d" metalness={0.7} roughness={0.4} />
-          </mesh>
-          <mesh position={[0.46, 1.72, 0]}>
-            <boxGeometry args={[0.18, 0.015, 0.09]} />
-            <meshStandardMaterial
-              color="#fff9e6"
-              emissive="#ffd275"
-              emissiveIntensity={0.15 + nightFactor * 3.8}
-              toneMapped={false}
-            />
-          </mesh>
+          <VfxStreetLamp position={[0, 0, 0]} rotY={0} nightFactor={nightFactor} />
           {nightFactor > 0.15 && (
             <>
-              <mesh position={[0.54, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <planeGeometry args={[4.0, 4.0]} />
+              <mesh position={[0.52, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <planeGeometry args={[4.2, 4.2]} />
                 <meshBasicMaterial
                   map={tex.softGlowMap}
                   color="#ffd285"
@@ -399,12 +377,12 @@ function SolarStreetLamps({ nightFactor }: { nightFactor: number }) {
                   depthWrite={false}
                 />
               </mesh>
-              <sprite position={[0.46, 1.7, 0]} scale={[1.2, 1.2, 1]}>
+              <sprite position={[0.49, 1.74, 0]} scale={[1.25, 1.25, 1]}>
                 <spriteMaterial
                   map={tex.softGlowMap}
                   color="#ffe099"
                   transparent
-                  opacity={nightFactor * 0.8}
+                  opacity={nightFactor * 0.85}
                   blending={THREE.AdditiveBlending}
                   depthWrite={false}
                 />
@@ -413,163 +391,6 @@ function SolarStreetLamps({ nightFactor }: { nightFactor: number }) {
           )}
         </group>
       ))}
-    </group>
-  );
-}
-
-function buildCarGeo(kind: "sedan" | "suv" | "hatch"): THREE.ExtrudeGeometry {
-  const s = new THREE.Shape();
-  if (kind === "suv") {
-    s.moveTo(-0.68, 0.12);
-    s.lineTo(0.68, 0.12);
-    s.quadraticCurveTo(0.73, 0.16, 0.72, 0.26);
-    s.quadraticCurveTo(0.69, 0.34, 0.56, 0.36);
-    s.lineTo(0.3, 0.38);
-    s.quadraticCurveTo(0.18, 0.56, 0.08, 0.59);
-    s.lineTo(-0.46, 0.59);
-    s.quadraticCurveTo(-0.6, 0.56, -0.66, 0.38);
-    s.lineTo(-0.7, 0.18);
-  } else if (kind === "hatch") {
-    s.moveTo(-0.54, 0.12);
-    s.lineTo(0.56, 0.12);
-    s.quadraticCurveTo(0.6, 0.16, 0.58, 0.24);
-    s.quadraticCurveTo(0.54, 0.31, 0.42, 0.33);
-    s.lineTo(0.22, 0.35);
-    s.quadraticCurveTo(0.1, 0.5, 0.02, 0.53);
-    s.lineTo(-0.36, 0.53);
-    s.quadraticCurveTo(-0.49, 0.5, -0.54, 0.34);
-    s.lineTo(-0.56, 0.18);
-  } else {
-    s.moveTo(-0.68, 0.12);
-    s.lineTo(0.68, 0.12);
-    s.quadraticCurveTo(0.73, 0.16, 0.71, 0.24);
-    s.quadraticCurveTo(0.66, 0.3, 0.54, 0.32);
-    s.lineTo(0.3, 0.33);
-    s.quadraticCurveTo(0.18, 0.49, 0.06, 0.52);
-    s.lineTo(-0.28, 0.52);
-    s.quadraticCurveTo(-0.42, 0.49, -0.54, 0.35);
-    s.lineTo(-0.66, 0.32);
-    s.quadraticCurveTo(-0.71, 0.26, -0.7, 0.16);
-  }
-  s.closePath();
-
-  const width = kind === "suv" ? 0.54 : 0.48;
-  const geo = new THREE.ExtrudeGeometry(s, {
-    depth: width,
-    bevelEnabled: true,
-    bevelThickness: 0.045,
-    bevelSize: 0.028,
-    bevelSegments: 3,
-    curveSegments: 10,
-  });
-  geo.translate(0, 0, -width / 2);
-  geo.rotateY(Math.PI / 2);
-  return geo;
-}
-
-function VehicleMesh({
-  kind,
-  color,
-  nightFactor,
-}: {
-  kind: "sedan" | "suv" | "hatch" | "bus";
-  color: string;
-  nightFactor: number;
-}) {
-  const tex = useMemo(() => getTextureLibrary(), []);
-  const bodyGeo = useMemo(() => (kind === "bus" ? null : buildCarGeo(kind)), [kind]);
-
-  if (kind === "bus") {
-    return (
-      <group>
-        <mesh position={[0, 0.44, 0]} castShadow>
-          <boxGeometry args={[0.78, 0.68, 2.38]} />
-          <meshStandardMaterial color="#f4f6f8" metalness={0.35} roughness={0.28} />
-        </mesh>
-        <mesh position={[0, 0.32, 0]}>
-          <boxGeometry args={[0.79, 0.22, 2.4]} />
-          <meshStandardMaterial color="#16803d" roughness={0.36} />
-        </mesh>
-        <mesh position={[0, 0.62, 0.02]}>
-          <boxGeometry args={[0.795, 0.24, 2.18]} />
-          <meshPhysicalMaterial color="#1e3c5c" metalness={0.5} roughness={0.08} clearcoat={1} />
-        </mesh>
-        {nightFactor > 0.15 && (
-          <mesh position={[0, 0.04, 2.9]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[1.9, 3.8]} />
-            <meshBasicMaterial
-              map={tex.softGlowMap}
-              color="#fff1b8"
-              transparent
-              opacity={nightFactor * 0.72}
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-            />
-          </mesh>
-        )}
-      </group>
-    );
-  }
-
-  return (
-    <group>
-      {bodyGeo && (
-        <mesh geometry={bodyGeo} castShadow>
-          <meshPhysicalMaterial color={color} metalness={0.5} roughness={0.18} clearcoat={0.92} />
-        </mesh>
-      )}
-      {/* Tinted Window Greenhouse Band */}
-      <mesh position={[0, kind === "suv" ? 0.48 : 0.41, -0.09]}>
-        <boxGeometry args={[kind === "suv" ? 0.555 : 0.495, 0.14, kind === "hatch" ? 0.46 : 0.62]} />
-        <meshPhysicalMaterial color="#111827" metalness={0.5} roughness={0.08} clearcoat={1} />
-      </mesh>
-      {/* Front Chrome Grille & Headlights */}
-      <mesh position={[0, 0.25, kind === "hatch" ? 0.58 : 0.7]}>
-        <boxGeometry args={[0.32, 0.08, 0.025]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
-      </mesh>
-      {[-0.18, 0.18].map((hx, i) => (
-        <mesh key={`vhl${i}`} position={[hx, 0.26, kind === "hatch" ? 0.585 : 0.705]}>
-          <boxGeometry args={[0.09, 0.04, 0.02]} />
-          <meshStandardMaterial color="#ffffff" emissive="#fef9c3" emissiveIntensity={1.2 + nightFactor * 2} toneMapped={false} />
-        </mesh>
-      ))}
-      {[-0.18, 0.18].map((tx, i) => (
-        <mesh key={`vtl${i}`} position={[tx, 0.26, kind === "hatch" ? -0.55 : -0.7]}>
-          <boxGeometry args={[0.1, 0.04, 0.02]} />
-          <meshBasicMaterial color="#ef4444" toneMapped={false} />
-        </mesh>
-      ))}
-      {[
-        [-0.25, 0.12, 0.42],
-        [0.25, 0.12, 0.42],
-        [-0.25, 0.12, -0.42],
-        [0.25, 0.12, -0.42],
-      ].map(([wx, wy, wz], i) => (
-        <group key={i} position={[wx, wy, wz]} rotation={[0, 0, Math.PI / 2]}>
-          <mesh>
-            <cylinderGeometry args={[0.12, 0.12, 0.085, 12]} />
-            <meshStandardMaterial color="#181a1f" roughness={0.82} />
-          </mesh>
-          <mesh>
-            <cylinderGeometry args={[0.068, 0.068, 0.09, 8]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
-          </mesh>
-        </group>
-      ))}
-      {nightFactor > 0.15 && (
-        <mesh position={[0, 0.04, 2.25]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[1.45, 2.8]} />
-          <meshBasicMaterial
-            map={tex.softGlowMap}
-            color="#fff1b8"
-            transparent
-            opacity={nightFactor * 0.65}
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-          />
-        </mesh>
-      )}
     </group>
   );
 }
@@ -590,6 +411,7 @@ function MovingVehicle({
   nightFactor: number;
 }) {
   const ref = useRef<THREE.Group>(null);
+  const tex = useMemo(() => getTextureLibrary(), []);
   const curve = useMemo(
     () =>
       new THREE.CatmullRomCurve3(
@@ -615,7 +437,20 @@ function MovingVehicle({
 
   return (
     <group ref={ref}>
-      <VehicleMesh kind={kind} color={color} nightFactor={nightFactor} />
+      <VfxTrafficCar kind={kind} color={color} nightFactor={nightFactor} />
+      {nightFactor > 0.15 && (
+        <mesh position={[0, 0.04, 2.35]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1.6, 3.0]} />
+          <meshBasicMaterial
+            map={tex.softGlowMap}
+            color="#fff1b8"
+            transparent
+            opacity={nightFactor * 0.65}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -745,7 +580,7 @@ export function FoliageAndTraffic({
     <group>
       {/* Parked Silver Visitor SUV near Gazebo & Utility */}
       <group position={[parkedCarPos[0], 0.12, parkedCarPos[1]]} rotation={[0, -0.45, 0]}>
-        <VehicleMesh kind="suv" color="#d1d5db" nightFactor={0} />
+        <VfxTrafficCar kind="suv" color="#e2e8f0" nightFactor={0} />
       </group>
       {showTreesAndPoles && (
         <>

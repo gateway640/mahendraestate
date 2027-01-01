@@ -4,14 +4,9 @@ import React, { Component, useCallback, useEffect, useRef, useState } from "reac
 import dynamic from "next/dynamic";
 import { MAHENDRA_PLOTS, PLOT_MAP } from "@/data/mahendraLayout";
 import { useMahendraStore } from "@/store/useMahendraStore";
-import { TopBar } from "./TopBar";
-import { PlotsDrawer } from "./PlotsDrawer";
 import { PlotDetailCard } from "./PlotDetailCard";
-import { BottomHintPill, LegendCard, NavigationRail } from "./LegendAndRail";
-import { ScenePopover } from "./ScenePopover";
-import { InfoModal } from "./InfoModal";
-import { CompareBar } from "./CompareBar";
 import { CarVisitBar } from "./CarVisitBar";
+// Future HUD components (TopBar, PlotsDrawer, LegendAndRail, ScenePopover, InfoModal, CompareBar) preserved in ./
 import type { PlotsApiResponse } from "@/types/plot";
 
 const MahendraScene = dynamic(
@@ -200,16 +195,9 @@ export function MahendraApp() {
         </div>
       )}
 
-      <TopBar onManualRefresh={() => fetchLiveStatuses(true)} />
-      <PlotsDrawer />
+      {/* HUD overlays (TopBar, LegendCard, NavigationRail, BottomHintPill, Drawers/Modals) temporarily hidden for unobstructed 3D inspection */}
       <PlotDetailCard />
-      <LegendCard />
-      <NavigationRail />
-      <ScenePopover />
-      <InfoModal />
-      <CompareBar />
       <CarVisitBar />
-      <BottomHintPill />
 
       {toast && (
         <div

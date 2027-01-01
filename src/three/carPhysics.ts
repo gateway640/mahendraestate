@@ -7,6 +7,7 @@ import {
   ENTRANCE_ARCH_POS,
   GAZEBO_POS,
   INTERNAL_30FT_ROADS,
+  NH216_HIGHWAY_CENTERLINE,
   PLOT_MAP,
   SITE_SURROUNDING_POINTS,
   SPEED_BREAKER_SPECS,
@@ -15,6 +16,7 @@ import {
   TURANGI_LANDMARKS,
   cadToScene,
 } from "@/data/mahendraLayout";
+import { distToPolyline2D } from "@/data/turangiMapFeatures";
 import type { Point2D } from "@/types/plot";
 
 export interface CarManualInput {
@@ -122,10 +124,10 @@ export function sampleRoadElevation(x: number, z: number): {
   let breakerId: string | null = null;
   let offRoad = false;
 
-  // Check if inside smooth CC road network or NH-216 highway
+  // Check if inside smooth CC road network or NH-216 highway (across full 1.2km curve!)
   const onAvenue = pointInPolygon2D(x, z, AVENUE_40FT_POLY);
   const onLane = !onAvenue && INTERNAL_30FT_ROADS.some((poly) => pointInPolygon2D(x, z, poly));
-  const nearHighway = x > 44 && x < 64;
+  const nearHighway = distToPolyline2D(x, z, NH216_HIGHWAY_CENTERLINE) <= 2.9;
   if (onAvenue || onLane) {
     y = 0.1;
   } else if (nearHighway) {
@@ -191,12 +193,12 @@ export function buildWorldColliders(villaPlotIds: string[]): WorldCollider[] {
     }
   }
 
-  // 2. Entrance Arch Pillars, Central Twin-Gate Divider Pillar & Guard Cabin
+  // 2. Entrance Arch Pillars, Central Twin-Gate Divider Pillar & Guard Cabin (calibrated flush to 40' Avenue!)
   const [archX, archZ] = ENTRANCE_ARCH_POS;
-  cols.push({ kind: "obb", cx: archX, cz: archZ - 2.35, hw: 0.48, hd: 0.5, rotY: 0, label: "Entrance Arch Pillar" });
-  cols.push({ kind: "obb", cx: archX, cz: archZ + 2.35, hw: 0.48, hd: 0.5, rotY: 0, label: "Entrance Arch Pillar" });
+  cols.push({ kind: "obb", cx: archX, cz: archZ - 2.08, hw: 0.44, hd: 0.46, rotY: 0, label: "Entrance Arch Pillar" });
+  cols.push({ kind: "obb", cx: archX, cz: archZ + 2.08, hw: 0.44, hd: 0.46, rotY: 0, label: "Entrance Arch Pillar" });
   cols.push({ kind: "circle", x: archX + 0.06, z: archZ, r: 0.2, label: "Twin-Gate Center Pillar" });
-  cols.push({ kind: "obb", cx: archX + 0.15, cz: archZ + 3.38, hw: 0.65, hd: 0.62, rotY: 0, label: "Security Guard Cabin" });
+  cols.push({ kind: "obb", cx: archX - 0.22, cz: archZ + 2.92, hw: 0.62, hd: 0.58, rotY: 0, label: "Security Guard Cabin" });
 
   // 3. Utility Zone (OHT & Transformer)
   const [ux, uz] = cadToScene(777, 15);
@@ -221,15 +223,25 @@ export function buildWorldColliders(villaPlotIds: string[]): WorldCollider[] {
     });
   }
 
-  // 7. Sri Satyam Car Care opposite NH-216 + parked silver visitor SUV
+  // 7. Baptist Community Hall + Sri Satyam Car Care opposite NH-216 + parked silver visitor SUV
+  const [bhx, bhz] = SITE_SURROUNDING_POINTS.baptistHall;
+  cols.push({
+    kind: "obb",
+    cx: bhx,
+    cz: bhz,
+    hw: 2.9,
+    hd: 1.8,
+    rotY: 0.175,
+    label: "Baptist Community Hall",
+  });
   const [scx, scz] = SITE_SURROUNDING_POINTS.satyamCarCare;
   cols.push({
     kind: "obb",
-    cx: scx + Math.cos(0.19) * 1.4,
-    cz: scz - Math.sin(0.19) * 1.4,
-    hw: 2.8,
-    hd: 3.85,
-    rotY: 0.19,
+    cx: scx,
+    cz: scz,
+    hw: 3.4,
+    hd: 2.1,
+    rotY: 0.175,
     label: "Sri Satyam Car Care",
   });
   const [pkx, pkz] = cadToScene(802, 22);
@@ -259,7 +271,7 @@ export function buildWorldColliders(villaPlotIds: string[]): WorldCollider[] {
     });
   }
 
-  // 9. Placed 3D DMOCE Duplex Villas inside the estate
+  // 9. Placed 3D Houses / Villas inside the estate plots
   for (const pid of villaPlotIds) {
     const plot = PLOT_MAP[pid];
     if (!plot) continue;
@@ -267,10 +279,10 @@ export function buildWorldColliders(villaPlotIds: string[]): WorldCollider[] {
       kind: "obb",
       cx: plot.center[0],
       cz: plot.center[1],
-      hw: Math.max(0.85, plot.bounds.width * 0.34),
-      hd: Math.max(0.85, plot.bounds.depth * 0.34),
+      hw: Math.max(0.75, plot.bounds.width * 0.28),
+      hd: Math.max(0.75, plot.bounds.depth * 0.28),
       rotY: 0,
-      label: `Plot ${pid} Duplex Villa`,
+      label: `Plot ${pid} House`,
     });
   }
 

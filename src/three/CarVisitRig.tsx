@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { CAR_VISIT_POINTS, CAR_VISIT_STOPS } from "@/data/mahendraLayout";
 import { useMahendraStore } from "@/store/useMahendraStore";
 import { carSoundEngine } from "./carAudio";
+import { useVfxSuvInstance } from "./vfxAssets";
 import {
   buildWorldColliders,
   carManualInput,
@@ -29,32 +30,6 @@ const STOP_WAYPOINT_INDICES = [0, 4, 6, 9, 20, 29, 38, 47, 55, 58];
 const SPARK_COUNT = 18;
 const SMOKE_COUNT = 28;
 const DEFAULT_SCENE_FOV = 38;
-
-function buildSculptedSuvGeo(): THREE.ExtrudeGeometry {
-  const s = new THREE.Shape();
-  s.moveTo(-0.68, 0.12);
-  s.lineTo(0.68, 0.12);
-  s.quadraticCurveTo(0.73, 0.16, 0.72, 0.26);
-  s.quadraticCurveTo(0.69, 0.34, 0.56, 0.36);
-  s.lineTo(0.3, 0.38);
-  s.quadraticCurveTo(0.18, 0.56, 0.08, 0.59);
-  s.lineTo(-0.46, 0.59);
-  s.quadraticCurveTo(-0.6, 0.56, -0.66, 0.38);
-  s.lineTo(-0.7, 0.18);
-  s.closePath();
-
-  const geo = new THREE.ExtrudeGeometry(s, {
-    depth: 0.56,
-    bevelEnabled: true,
-    bevelThickness: 0.045,
-    bevelSize: 0.028,
-    bevelSegments: 3,
-    curveSegments: 10,
-  });
-  geo.translate(0, 0, -0.28);
-  geo.rotateY(Math.PI / 2);
-  return geo;
-}
 
 interface ParticleState {
   active: boolean;
@@ -98,15 +73,13 @@ export function CarVisitRig({ nightFactor }: { nightFactor: number }) {
 
   const carGroupRef = useRef<THREE.Group>(null);
   const chassisRef = useRef<THREE.Group>(null);
-  const wheelFLPivot = useRef<THREE.Group>(null);
-  const wheelFRPivot = useRef<THREE.Group>(null);
-  const wheelMeshes = useRef<Array<THREE.Group | null>>([]);
   const povHoodRef = useRef<THREE.Group>(null);
   const nitroFlamesRef = useRef<THREE.Group>(null);
-  const tailMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const revLampsRef = useRef<THREE.Group>(null);
   const sparkMeshRef = useRef<THREE.InstancedMesh>(null);
   const smokeMeshRef = useRef<THREE.InstancedMesh>(null);
+
+  const vfxSuv = useVfxSuvInstance();
 
   const progressRef = useRef(0);
   const lastReportedProgress = useRef(-1);
@@ -126,8 +99,6 @@ export function CarVisitRig({ nightFactor }: { nightFactor: number }) {
   const isDragging = useRef(false);
   const lastPointer = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const prevWasVisiting = useRef(false);
-
-  const suvGeo = useMemo(() => buildSculptedSuvGeo(), []);
 
   const sparks = useRef<ParticleState[]>(
     Array.from({ length: SPARK_COUNT }, () => ({
@@ -561,20 +532,20 @@ export function CarVisitRig({ nightFactor }: { nightFactor: number }) {
         nitroFlamesRef.current.scale.set(1, 1, fScale);
       }
     }
-    if (tailMatRef.current) {
+    if (vfxSuv.brakeMat) {
       const braking = carDriveMode === "manual" && (carManualInput.brake || (carManualInput.backward && s.speedSigned > 0.2));
-      tailMatRef.current.color.set(braking ? "#ff3838" : "#b91c1c");
+      vfxSuv.brakeMat.emissive.set(braking ? "#ff2222" : "#b91c1c");
+      vfxSuv.brakeMat.emissiveIntensity = braking ? 6.5 : 2.6;
     }
     if (revLampsRef.current) {
       revLampsRef.current.visible = s.speedSigned < -0.2;
     }
 
-    // Rotate & steer all 4 physical SUV wheels
-    if (wheelFLPivot.current) wheelFLPivot.current.rotation.y = s.steerAngle;
-    if (wheelFRPivot.current) wheelFRPivot.current.rotation.y = s.steerAngle;
-    for (let i = 0; i < wheelMeshes.current.length; i++) {
-      const wm = wheelMeshes.current[i];
-      if (wm) wm.rotation.x = s.wheelSpin;
+    // Rotate & steer all 4 physical Blender VFX SUV wheels around stationary calipers!
+    if (vfxSuv.wheelPivots.fl) vfxSuv.wheelPivots.fl.rotation.y = s.steerAngle;
+    if (vfxSuv.wheelPivots.fr) vfxSuv.wheelPivots.fr.rotation.y = s.steerAngle;
+    for (let i = 0; i < vfxSuv.spinMeshes.length; i++) {
+      vfxSuv.spinMeshes[i].rotation.x = s.wheelSpin;
     }
 
     // Step 3D Crash Sparks
@@ -779,110 +750,9 @@ export function CarVisitRig({ nightFactor }: { nightFactor: number }) {
           </group>
         ) : (
           <group ref={chassisRef}>
-            {/* Pearl White Metallic Main Body Shell */}
-            <mesh geometry={suvGeo} castShadow>
-              <meshPhysicalMaterial color="#f8fafc" metalness={0.48} roughness={0.18} clearcoat={0.96} />
-            </mesh>
-            {/* Piano-Black Wraparound Cabin Greenhouse & Floating Roof */}
-            <mesh position={[0, 0.49, -0.14]} castShadow>
-              <boxGeometry args={[0.575, 0.17, 0.76]} />
-              <meshPhysicalMaterial color="#0f172a" metalness={0.6} roughness={0.08} clearcoat={1} />
-            </mesh>
-            {/* Brushed Aluminum Roof Rails & Shark-Fin Antenna */}
-            {[-0.22, 0.22].map((rx, i) => (
-              <mesh key={`rr${i}`} position={[rx, 0.615, -0.18]}>
-                <boxGeometry args={[0.032, 0.03, 0.68]} />
-                <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
-              </mesh>
-            ))}
-            <mesh position={[0, 0.625, -0.44]}>
-              <boxGeometry args={[0.03, 0.055, 0.09]} />
-              <meshStandardMaterial color="#0f172a" roughness={0.3} />
-            </mesh>
-            {/* Rear Rooftop Spoiler */}
-            <mesh position={[0, 0.59, -0.62]} rotation={[0.12, 0, 0]}>
-              <boxGeometry args={[0.56, 0.03, 0.14]} />
-              <meshPhysicalMaterial color="#0f172a" metalness={0.5} roughness={0.2} clearcoat={0.9} />
-            </mesh>
-            {/* Dual Silver Side-Step Running Boards */}
-            {[-0.31, 0.31].map((sx, i) => (
-              <mesh key={`ss${i}`} position={[sx, 0.14, 0.0]}>
-                <boxGeometry args={[0.06, 0.03, 0.76]} />
-                <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.3} />
-              </mesh>
-            ))}
-            {/* Side ORVM Wing Mirrors */}
-            {[-0.33, 0.33].map((mx, i) => (
-              <mesh key={`orvm${i}`} position={[mx, 0.42, 0.24]}>
-                <boxGeometry args={[0.085, 0.048, 0.06]} />
-                <meshPhysicalMaterial color="#0f172a" metalness={0.45} roughness={0.2} />
-              </mesh>
-            ))}
-            {/* Chrome Front Mesh Grille + Bright LED DRL Headlight Projectors + Silver Skidplate */}
-            <mesh position={[0, 0.26, 0.715]}>
-              <boxGeometry args={[0.38, 0.11, 0.03]} />
-              <meshStandardMaterial color="#1e293b" metalness={0.75} roughness={0.25} />
-            </mesh>
-            <mesh position={[0, 0.27, 0.728]}>
-              <boxGeometry args={[0.4, 0.025, 0.015]} />
-              <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.14} />
-            </mesh>
-            {[-0.22, 0.22].map((hx, i) => (
-              <mesh key={`hl${i}`} position={[hx, 0.28, 0.718]}>
-                <boxGeometry args={[0.12, 0.055, 0.025]} />
-                <meshStandardMaterial
-                  color="#ffffff"
-                  emissive="#e0f2fe"
-                  emissiveIntensity={1.6 + nightFactor * 2.5}
-                  toneMapped={false}
-                />
-              </mesh>
-            ))}
-            {/* Rear Silver Diffuser Plate & Dual Chrome Exhaust Pipes */}
-            <mesh position={[0, 0.15, -0.71]}>
-              <boxGeometry args={[0.46, 0.07, 0.03]} />
-              <meshStandardMaterial color="#94a3b8" metalness={0.78} roughness={0.28} />
-            </mesh>
-            {[-0.18, 0.18].map((ex, i) => (
-              <mesh key={`ex${i}`} position={[ex, 0.16, -0.73]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.028, 0.028, 0.08, 8]} />
-                <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.15} />
-              </mesh>
-            ))}
+            {/* True Blender 5.3 Sculpted, Beveled & Smooth-Shaded Pearl-White VFX SUV */}
+            <primitive object={vfxSuv.root} />
 
-            {[
-              { wx: -0.3, wz: 0.44, refPivot: wheelFLPivot, idx: 0 },
-              { wx: 0.3, wz: 0.44, refPivot: wheelFRPivot, idx: 1 },
-              { wx: -0.3, wz: -0.44, refPivot: null, idx: 2 },
-              { wx: 0.3, wz: -0.44, refPivot: null, idx: 3 },
-            ].map((w) => (
-              <group key={w.idx} position={[w.wx, 0.135, w.wz]} ref={w.refPivot ?? undefined}>
-                <group
-                  ref={(el) => {
-                    wheelMeshes.current[w.idx] = el;
-                  }}
-                >
-                  <mesh rotation={[0, 0, Math.PI / 2]}>
-                    <cylinderGeometry args={[0.135, 0.135, 0.095, 14]} />
-                    <meshStandardMaterial color="#16191f" roughness={0.85} />
-                  </mesh>
-                  <mesh rotation={[0, 0, Math.PI / 2]}>
-                    <cylinderGeometry args={[0.075, 0.075, 0.102, 8]} />
-                    <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
-                  </mesh>
-                  <mesh position={[w.wx > 0 ? 0.052 : -0.052, 0, 0]}>
-                    <boxGeometry args={[0.01, 0.15, 0.025]} />
-                    <meshStandardMaterial color="#334155" />
-                  </mesh>
-                </group>
-              </group>
-            ))}
-
-            {/* Dynamic Red LED Brake / Tail Lamps */}
-            <mesh position={[0, 0.31, -0.71]}>
-              <boxGeometry args={[0.56, 0.055, 0.02]} />
-              <meshBasicMaterial ref={tailMatRef} color="#b91c1c" toneMapped={false} />
-            </mesh>
             {/* Reverse White Lamps */}
             <group ref={revLampsRef} visible={false}>
               {[-0.2, 0.2].map((rx, i) => (

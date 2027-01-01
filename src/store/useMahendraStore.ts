@@ -184,7 +184,7 @@ export const useMahendraStore = create<MahendraState>((set, get) => ({
   selectedPlotId: null,
   hoveredPlotId: null,
   comparedPlotIds: [],
-  villaPreviewPlotIds: [],
+  villaPreviewPlotIds: MAHENDRA_PLOTS.map((p) => p.id),
 
   filterMode: "all",
   facingFilter: "all",

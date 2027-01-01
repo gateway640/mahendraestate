@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -301,7 +301,9 @@ function InnerWorld() {
           if (
             e.object.name === "countryside-terrain" ||
             e.object.name === "satellite-terrain" ||
-            e.object.name === "maquette-ground"
+            e.object.name === "maquette-ground" ||
+            e.object.name === "horizon-terrain" ||
+            e.object.name.includes("StudioOSM")
           ) {
             selectPlot(null);
           }
@@ -310,26 +312,28 @@ function InnerWorld() {
         <TerrainAndWater groundStyle={groundStyle} lighting={lighting} />
       </group>
 
-      <RoadsAndDrainage groundStyle={groundStyle} nightFactor={lighting.nightFactor} />
-      <TurangiSurroundings groundStyle={groundStyle} nightFactor={lighting.nightFactor} />
-      <LandscapedParks nightFactor={lighting.nightFactor} />
-      <MahendraEntranceArch nightFactor={lighting.nightFactor} />
-      <LiveStatusBillboard
-        availableIds={availableIds}
-        soldCount={soldCount}
-        nightFactor={lighting.nightFactor}
-      />
+      <Suspense fallback={null}>
+        <RoadsAndDrainage groundStyle={groundStyle} nightFactor={lighting.nightFactor} />
+        <TurangiSurroundings groundStyle={groundStyle} nightFactor={lighting.nightFactor} />
+        <LandscapedParks nightFactor={lighting.nightFactor} />
+        <MahendraEntranceArch nightFactor={lighting.nightFactor} />
+        <LiveStatusBillboard
+          availableIds={availableIds}
+          soldCount={soldCount}
+          nightFactor={lighting.nightFactor}
+        />
 
-      <PlotsLayer nightFactor={lighting.nightFactor} />
+        <PlotsLayer nightFactor={lighting.nightFactor} />
 
-      <FoliageAndTraffic
-        showTreesAndPoles={showTreesAndPoles}
-        showTraffic={showTraffic}
-        groundStyle={groundStyle}
-        nightFactor={lighting.nightFactor}
-      />
+        <FoliageAndTraffic
+          showTreesAndPoles={showTreesAndPoles}
+          showTraffic={showTraffic}
+          groundStyle={groundStyle}
+          nightFactor={lighting.nightFactor}
+        />
 
-      <CarVisitRig nightFactor={lighting.nightFactor} />
+        <CarVisitRig nightFactor={lighting.nightFactor} />
+      </Suspense>
 
       <CameraRig />
     </>

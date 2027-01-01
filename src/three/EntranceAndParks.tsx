@@ -13,94 +13,8 @@ import {
 } from "@/data/mahendraLayout";
 import { getTextureLibrary, paintBillboardCanvas } from "./textures";
 import { getRealisticTextures } from "./proceduralAlphaTextures";
+import { VfxTwinGateWing } from "./vfxAssets";
 import type { Point2D } from "@/types/plot";
-
-/**
- * Luxury Swung-Open Steel & Brass-Finial Gate Leaf (Laser-cut lattice + vertical wrought spears + hinges)
- */
-function LuxuryGateLeaf({
-  direction,
-  hingePos,
-  openAngle,
-}: {
-  direction: 1 | -1;
-  hingePos: [number, number, number];
-  openAngle: number;
-}) {
-  const w = 1.78;
-  const xMid = direction * (w * 0.5);
-
-  return (
-    <group position={hingePos} rotation={[0, openAngle, 0]}>
-      {/* Cylindrical Heavy Brass/Steel Gate Hinges */}
-      {[0.22, 0.72, 1.12].map((hy, hi) => (
-        <mesh key={hi} position={[0, hy - 0.56, 0]}>
-          <cylinderGeometry args={[0.045, 0.045, 0.11, 8]} />
-          <meshStandardMaterial color="#eab308" metalness={0.85} roughness={0.22} />
-        </mesh>
-      ))}
-      {/* Main Tubular Square Steel Outer Frame */}
-      <mesh position={[xMid, 0.58, 0]} castShadow>
-        <boxGeometry args={[w, 0.07, 0.06]} />
-        <meshStandardMaterial color="#141820" metalness={0.8} roughness={0.28} />
-      </mesh>
-      <mesh position={[xMid, 0.34, 0]} castShadow>
-        <boxGeometry args={[w, 0.045, 0.05]} />
-        <meshStandardMaterial color="#1e2430" metalness={0.78} roughness={0.32} />
-      </mesh>
-      <mesh position={[xMid, -0.34, 0]} castShadow>
-        <boxGeometry args={[w, 0.055, 0.055]} />
-        <meshStandardMaterial color="#141820" metalness={0.8} roughness={0.28} />
-      </mesh>
-      {/* Solid Embossed Lower Steel Kick-Plate */}
-      <mesh position={[xMid, -0.44, 0]} castShadow>
-        <boxGeometry args={[w - 0.04, 0.16, 0.03]} />
-        <meshStandardMaterial color="#1e293b" metalness={0.72} roughness={0.36} />
-      </mesh>
-      {/* Side Uprights */}
-      <mesh position={[direction * 0.03, 0.05, 0]} castShadow>
-        <boxGeometry args={[0.06, 1.28, 0.06]} />
-        <meshStandardMaterial color="#141820" metalness={0.8} roughness={0.28} />
-      </mesh>
-      <mesh position={[direction * (w - 0.03), 0.05, 0]} castShadow>
-        <boxGeometry args={[0.06, 1.28, 0.06]} />
-        <meshStandardMaterial color="#141820" metalness={0.8} roughness={0.28} />
-      </mesh>
-
-      {/* Gold Horizontal Accent Trim Strip */}
-      <mesh position={[xMid, 0.365, 0]}>
-        <boxGeometry args={[w - 0.08, 0.018, 0.058]} />
-        <meshStandardMaterial color="#f59e0b" metalness={0.85} roughness={0.22} />
-      </mesh>
-
-      {/* Vertical Wrought-Iron Pickets + Brass Spear Finials */}
-      {Array.from({ length: 11 }, (_, p) => {
-        const px = direction * (0.14 + p * 0.148);
-        return (
-          <group key={p} position={[px, 0, 0]}>
-            <mesh castShadow>
-              <boxGeometry args={[0.028, 0.9, 0.028]} />
-              <meshStandardMaterial color="#181c24" metalness={0.76} roughness={0.32} />
-            </mesh>
-            {/* Polished Gold Spear Finial on top rail */}
-            <mesh position={[0, 0.65, 0]} castShadow>
-              <coneGeometry args={[0.024, 0.09, 6]} />
-              <meshStandardMaterial color="#f59e0b" metalness={0.88} roughness={0.2} />
-            </mesh>
-          </group>
-        );
-      })}
-
-      {/* Upper Laser-Cut Geometric Diamond Fretwork Rings */}
-      {[0.25, 0.5, 0.75].map((t, k) => (
-        <mesh key={`d${k}`} position={[direction * w * t, 0.46, 0]} rotation={[0, 0, Math.PI / 4]}>
-          <boxGeometry args={[0.14, 0.14, 0.036]} />
-          <meshStandardMaterial color="#d97706" metalness={0.75} roughness={0.28} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
 
 /**
  * Grand "SRI MAHENDRA ESTATES" Two-Gate Entrance Arch spanning the 40'-0" East Entrance off NH-216!
@@ -115,8 +29,8 @@ export function MahendraEntranceArch({ nightFactor }: { nightFactor: number }) {
 
   return (
     <group position={[ax, 0, az]} rotation={[0, Math.PI / 2, 0]}>
-      {/* Twin Monumental Stone-Clad & Illuminated Portal Pillars */}
-      {[-2.35, 2.35].map((x, i) => (
+      {/* Twin Monumental Stone-Clad & Illuminated Portal Pillars flush on 40' Avenue curbs (+-2.08) */}
+      {[-2.08, 2.08].map((x, i) => (
         <group key={i} position={[x, 0, 0]}>
           {/* Stepped Polished Granite Plinth */}
           <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
@@ -155,70 +69,85 @@ export function MahendraEntranceArch({ nightFactor }: { nightFactor: number }) {
             <boxGeometry args={[0.96, 0.16, 1.0]} />
             <meshStandardMaterial color="#f5f1e8" roughness={0.55} />
           </mesh>
-          {/* Overflowing Colorful Entrance Flower Planter Boxes */}
+          {/* Overflowing Botanical Entrance Planter Box Base */}
           <mesh position={[0, 0.2, 0.78]} castShadow receiveShadow>
             <boxGeometry args={[0.96, 0.4, 0.5]} />
             <meshStandardMaterial color="#e5ded2" roughness={0.78} />
           </mesh>
           <mesh position={[0, 0.42, 0.78]}>
             <boxGeometry args={[0.88, 0.12, 0.42]} />
-            <meshStandardMaterial color="#16a34a" roughness={0.85} />
+            <meshStandardMaterial color="#2f6626" roughness={0.92} />
           </mesh>
-          {/* Vibrant Pink Bougainvillea & Golden Marigold Blossoms */}
-          {[
-            { px: -0.24, c: "#ec4899", r: 0.21 },
-            { px: 0.02, c: "#22c55e", r: 0.24 },
-            { px: 0.26, c: "#f59e0b", r: 0.2 },
-          ].map((fl, k) => (
-            <mesh key={k} position={[fl.px, 0.54, 0.78]} castShadow>
-              <dodecahedronGeometry args={[fl.r, 1]} />
-              <meshStandardMaterial color={fl.c} roughness={0.76} />
-            </mesh>
-          ))}
+          <group position={[0, 0.48, 0.78]}>
+            {[
+              { x: -0.28, z: -0.06, sc: 0.14, c: "#166534" },
+              { x: -0.1, z: 0.04, sc: 0.18, c: "#15803d" },
+              { x: 0.12, z: -0.04, sc: 0.16, c: "#22c55e" },
+              { x: 0.29, z: 0.05, sc: 0.13, c: "#15803d" },
+            ].map((sh, k) => (
+              <mesh key={`sh${k}`} position={[sh.x, sh.sc * 0.45, sh.z]} castShadow>
+                <icosahedronGeometry args={[sh.sc, 0]} />
+                <meshStandardMaterial color={sh.c} roughness={0.9} />
+              </mesh>
+            ))}
+            {[
+              [-0.3, 0.12, 0.04, "#f43f5e"],
+              [-0.2, 0.16, -0.06, "#ec4899"],
+              [-0.08, 0.2, 0.08, "#f59e0b"],
+              [0.05, 0.18, -0.04, "#fbbf24"],
+              [0.18, 0.19, 0.06, "#f43f5e"],
+              [0.29, 0.14, -0.03, "#ec4899"],
+            ].map(([fx, fy, fz, fc], k) => (
+              <mesh key={`bl${k}`} position={[fx as number, fy as number, fz as number]}>
+                <dodecahedronGeometry args={[0.045, 0]} />
+                <meshStandardMaterial color={fc as string} roughness={0.65} />
+              </mesh>
+            ))}
+          </group>
         </group>
       ))}
 
       {/* Main Cantilevered Architectural Charcoal & Gold Fascia Canopy Beam */}
       <mesh position={[0, 2.9, 0]} castShadow receiveShadow>
-        <boxGeometry args={[6.3, 0.78, 1.04]} />
+        <boxGeometry args={[5.4, 0.74, 0.98]} />
         <meshStandardMaterial color="#1e242e" metalness={0.38} roughness={0.38} />
       </mesh>
-      <mesh position={[0, 3.34, 0]} castShadow>
-        <boxGeometry args={[6.6, 0.16, 1.18]} />
+      <mesh position={[0, 3.31, 0]} castShadow>
+        <boxGeometry args={[5.68, 0.15, 1.12]} />
         <meshStandardMaterial color="#f5f1e8" roughness={0.55} />
       </mesh>
-      <mesh position={[0, 3.24, 0]}>
-        <boxGeometry args={[6.62, 0.045, 1.2]} />
+      <mesh position={[0, 3.22, 0]}>
+        <boxGeometry args={[5.7, 0.04, 1.14]} />
         <meshStandardMaterial color="#eab308" metalness={0.75} roughness={0.22} />
       </mesh>
 
-      {/* Architectural Cream & Terracotta-Capped Wing Walls + Floral Hedges */}
-      {[-3.32, 3.32].map((wx, i) => (
+      {/* Architectural Cream & Charcoal Wing Walls tucked cleanly to Estate compound perimeter */}
+      {[-2.74, 2.74].map((wx, i) => (
         <group key={`ww${i}`} position={[wx, 0, 0]}>
-          <mesh position={[0, 0.65, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.12, 1.3, 0.28]} />
+          <mesh position={[0, 0.62, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.76, 1.24, 0.26]} />
             <meshStandardMaterial map={rTex.stoneBlockMap} color="#efeae0" roughness={0.75} />
           </mesh>
-          <mesh position={[0, 1.33, 0]} castShadow>
-            <boxGeometry args={[1.18, 0.08, 0.34]} />
+          <mesh position={[0, 1.27, 0]} castShadow>
+            <boxGeometry args={[0.82, 0.07, 0.32]} />
             <meshStandardMaterial color="#334155" roughness={0.6} />
           </mesh>
-          <mesh position={[0, 0.34, 0.42]} castShadow>
-            <boxGeometry args={[1.05, 0.36, 0.36]} />
+          <mesh position={[0, 0.32, 0.38]} castShadow>
+            <boxGeometry args={[0.72, 0.34, 0.34]} />
             <meshStandardMaterial color="#15803d" roughness={0.85} />
           </mesh>
         </group>
       ))}
 
       {/* Warm Teak-Wood Ceiling Soffit Under Arch */}
-      <mesh position={[0, 2.48, 0]}>
-        <boxGeometry args={[4.44, 0.045, 0.94]} />
+      <mesh position={[0, 2.5, 0]}>
+        <boxGeometry args={[3.9, 0.045, 0.9]} />
         <meshStandardMaterial map={rTex.shutterWoodMap} color="#b4713c" roughness={0.6} />
       </mesh>
 
       {/* Crisp Illuminated Portal Signs (NH-216 Front & Estate Inside) */}
-      <mesh position={[0, 2.9, 0.535]}>
-        <planeGeometry args={[5.35, 0.64]} />
+      <mesh position={[0, 2.9, 0.505]}>
+        <planeGeometry args={[4.8, 0.6]} />
         <meshStandardMaterial
           map={tex.entranceSignMap}
           emissive="#ffffff"
@@ -227,8 +156,8 @@ export function MahendraEntranceArch({ nightFactor }: { nightFactor: number }) {
           roughness={0.28}
         />
       </mesh>
-      <mesh position={[0, 2.9, -0.535]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[5.35, 0.64]} />
+      <mesh position={[0, 2.9, -0.505]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[4.8, 0.6]} />
         <meshStandardMaterial
           map={tex.entranceSignMap}
           emissive="#ffffff"
@@ -260,37 +189,36 @@ export function MahendraEntranceArch({ nightFactor }: { nightFactor: number }) {
         />
       )}
 
-      {/* TWIN-GATE PORTAL FEATURE (ఎంట్రన్స్ ఆర్చ్ రెండు గేట్లు సదుపాయం): Central Divider Pier + Twin Automated RFID Boom Barriers + Designer Luxury Wrought-Iron & Gold Gates */}
+      {/* TWIN-GATE PORTAL FEATURE (ఎంట్రన్స్ ఆర్చ్ రెండు గేట్లు సదుపాయం): Sleek Low Granite Bullnose Divider + Compact RFID Boom Kiosks + Blender Wrought-Iron Gates */}
       <group position={[0, 0, 0.06]}>
-        <mesh position={[0, 0.68, 0]} castShadow>
-          <boxGeometry args={[0.28, 1.36, 0.3]} />
+        <mesh position={[0, 0.45, 0]} castShadow>
+          <boxGeometry args={[0.24, 0.9, 0.26]} />
           <meshStandardMaterial map={rTex.stoneBlockMap} color="#e5ded2" roughness={0.72} />
         </mesh>
-        <mesh position={[0, 1.39, 0]} castShadow>
-          <boxGeometry args={[0.34, 0.08, 0.36]} />
+        <mesh position={[0, 0.93, 0]} castShadow>
+          <boxGeometry args={[0.3, 0.07, 0.32]} />
           <meshStandardMaterial color="#1e293b" roughness={0.5} />
         </mesh>
-        {/* Amber/Red Safety Warning Beacon atop center pier */}
-        <mesh position={[0, 1.48, 0]}>
-          <sphereGeometry args={[0.065, 10, 10]} />
+        <mesh position={[0, 1.0, 0]}>
+          <sphereGeometry args={[0.055, 10, 10]} />
           <meshStandardMaterial
             color="#f59e0b"
             emissive="#f59e0b"
-            emissiveIntensity={0.4 + nightFactor * 2.5}
+            emissiveIntensity={0.45 + nightFactor * 2.5}
             toneMapped={false}
           />
         </mesh>
-        {/* Automated RFID Red/White Striped Boom Barrier Posts (raised upright for clear drive-through!) */}
-        {[-0.22, 0.22].map((bxOff, bi) => (
-          <group key={bi} position={[bxOff, 0.42, 0.26]}>
+        {/* Sleek Low Automated RFID Boom Barrier Cabinets */}
+        {[-0.2, 0.2].map((bxOff, bi) => (
+          <group key={bi} position={[bxOff, 0.28, 0.24]}>
             <mesh castShadow>
-              <boxGeometry args={[0.14, 0.84, 0.16]} />
-              <meshStandardMaterial color="#f59e0b" roughness={0.42} />
+              <boxGeometry args={[0.11, 0.56, 0.13]} />
+              <meshStandardMaterial color="#e59a0e" roughness={0.38} />
             </mesh>
-            <group position={[0, 0.32, 0]} rotation={[0, 0, bi === 0 ? 1.42 : -1.42]}>
-              {[0, 0.28, 0.56, 0.84, 1.12].map((rSeg, ri) => (
+            <group position={[0, 0.2, 0]} rotation={[0, 0, bi === 0 ? 1.44 : -1.44]}>
+              {[0, 0.28, 0.56, 0.84].map((rSeg, ri) => (
                 <mesh key={ri} position={[bi === 0 ? -rSeg - 0.14 : rSeg + 0.14, 0, 0]}>
-                  <boxGeometry args={[0.27, 0.045, 0.03]} />
+                  <boxGeometry args={[0.27, 0.038, 0.025]} />
                   <meshStandardMaterial color={ri % 2 === 0 ? "#ef4444" : "#f8fafc"} roughness={0.4} />
                 </mesh>
               ))}
@@ -299,12 +227,12 @@ export function MahendraEntranceArch({ nightFactor }: { nightFactor: number }) {
         ))}
       </group>
 
-      {/* Left Gate Leaf (Entry Lane) & Right Gate Leaf (Exit Lane) swung cleanly open! */}
-      <LuxuryGateLeaf direction={1} hingePos={[-1.9, 0.58, 0.06]} openAngle={1.36} />
-      <LuxuryGateLeaf direction={-1} hingePos={[1.9, 0.58, 0.06]} openAngle={-1.36} />
+      {/* Left Gate Leaf (Entry Lane) & Right Gate Leaf (Exit Lane) — Blender 5.3 Sculpted Scrolled Wrought-Iron & Brass VFX Gates! */}
+      <VfxTwinGateWing side="left" hingePos={[-1.68, 0.58, 0.06]} openAngle={1.36} />
+      <VfxTwinGateWing side="right" hingePos={[1.68, 0.58, 0.06]} openAngle={-1.36} />
 
       {/* Architectural Security Guard Cabin + Aluminum Windows + AC Unit + CCTV Camera */}
-      <group position={[-3.38, 0, 0.15]}>
+      <group position={[-2.92, 0, -0.22]}>
         <mesh position={[0, 0.1, 0]} receiveShadow>
           <boxGeometry args={[1.26, 0.2, 1.36]} />
           <meshStandardMaterial map={tex.graniteMap} color="#333b48" roughness={0.65} />
@@ -398,6 +326,11 @@ export function LiveStatusBillboard({
 
   return (
     <group ref={groupRef} position={[bx, 0, bz]}>
+      {/* Ground concrete plinth anchoring billboard stanchions cleanly */}
+      <mesh position={[0, 0.05, -0.26]} receiveShadow castShadow>
+        <boxGeometry args={[3.15, 0.1, 0.96]} />
+        <meshStandardMaterial color="#b4afa4" roughness={0.86} />
+      </mesh>
       {/* Twin Heavy Bolted H-Beam Stanchions + Concrete Pedestals */}
       {[-1.2, 1.2].map((x, i) => (
         <group key={i} position={[x, 0, -0.26]}>
@@ -724,8 +657,8 @@ export function LandscapedParks({ nightFactor }: { nightFactor: number }) {
       <mesh geometry={neParkGeo} position={[0, 0.01, 0]} receiveShadow>
         <meshStandardMaterial map={tex.landAvailableMap} color="#58b954" roughness={0.88} />
       </mesh>
-      <mesh position={[nePlayPos[0] + 2.2, 0.196, nePlayPos[1] + 5.2]} rotation={[-Math.PI / 2, 0, 0.52]} receiveShadow>
-        <planeGeometry args={[1.3, 11.4]} />
+      <mesh position={[nePlayPos[0] + 1.2, 0.196, nePlayPos[1] + 4.4]} rotation={[-Math.PI / 2, 0, 0.52]} receiveShadow>
+        <planeGeometry args={[1.05, 7.6]} />
         <meshStandardMaterial map={rTex.paverRedMap} roughness={0.82} />
       </mesh>
       <PlaygroundEquipment position={[nePlayPos[0], 0.2, nePlayPos[1]]} rotationY={-0.6} nightFactor={nightFactor} />

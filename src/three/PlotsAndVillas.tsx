@@ -5,13 +5,13 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { MAHENDRA_PLOTS } from "@/data/mahendraLayout";
 import { getEffectivePlotStatus, useMahendraStore } from "@/store/useMahendraStore";
-import { getBannerTexture, getPlotLabelTexture, getTextureLibrary } from "./textures";
+import { getPlotLabelTexture, getTextureLibrary } from "./textures";
 import { getRealisticTextures } from "./proceduralAlphaTextures";
+import { VariedPlotVilla } from "./HouseStyles";
 import type { PlotDefinition, PlotStyle, ViewMode } from "@/types/plot";
 
 const OPEN_STAKE_PLOTS = new Set(["2", "10", "19", "24", "35", "43", "59", "64", "74", "78"]);
 const FENCED_SOLD_PLOTS = new Set(["1", "6", "16", "31", "39", "49", "57", "67", "76", "77", "80"]);
-const _tmpVec = new THREE.Vector3();
 
 function getStakePlacement(plot: PlotDefinition): { pos: [number, number]; rotY: number } {
   const [cx, cz] = plot.center;
@@ -137,142 +137,6 @@ function DemarcationCurbRing({
         emissiveIntensity={emissiveIntensity}
       />
     </mesh>
-  );
-}
-
-/**
- * DMOCE Infrastructure 2BHK/3BHK Contemporary Solar Duplex Villa Preview!
- * Modeled directly from the brochure villa render (stone-clad accent pillar, glass balconies,
- * warm interior evening glow, rooftop pergola + solar PV panel array, CCTV & front planter).
- * Automatically rotates to face East, West, or South toward the plot's road!
- */
-function DmoceSolarVillaPreview({
-  plot,
-  topY,
-  nightFactor,
-  showBanner,
-}: {
-  plot: PlotDefinition;
-  topY: number;
-  nightFactor: number;
-  showBanner: boolean;
-}) {
-  const tex = useMemo(() => getTextureLibrary(), []);
-  const rTex = useMemo(() => getRealisticTextures(), []);
-  const bannerTex = useMemo(() => getBannerTexture("DMOCE SOLAR VILLA PREVIEW"), []);
-  const bannerRef = useRef<THREE.Sprite>(null);
-  const { camera } = useThree();
-
-  const [cx, cz] = plot.center;
-  const rotY = useMemo(() => {
-    if (plot.facing.includes("East")) return Math.PI / 2;
-    if (plot.facing.includes("West")) return -Math.PI / 2;
-    if (plot.facing.includes("North")) return Math.PI;
-    return 0; // South
-  }, [plot.facing]);
-
-  // Scale cleanly to fit plot width/depth without crossing plot boundary!
-  const fitScale = useMemo(() => {
-    const minDim = Math.min(plot.bounds.width, plot.bounds.depth);
-    return THREE.MathUtils.clamp(minDim / 3.4, 0.72, 1.05);
-  }, [plot.bounds]);
-
-  useFrame(() => {
-    if (!bannerRef.current) return;
-    const dist = camera.position.distanceTo(bannerRef.current.getWorldPosition(_tmpVec));
-    const sc = THREE.MathUtils.clamp(dist * 0.045, 0.9, 2.2);
-    bannerRef.current.scale.set(sc, sc * 0.19, 1);
-  });
-
-  const winGlow = nightFactor > 0.15 ? "#ffcf82" : "#4b7aa6";
-  const winEmissive = 0.08 + nightFactor * 2.2;
-
-  return (
-    <group position={[cx, topY, cz]} rotation={[0, rotY, 0]} scale={[fitScale, fitScale, fitScale]}>
-      {/* Paved driveway & lawn plinth */}
-      <mesh position={[0, 0.03, 0.85]} receiveShadow>
-        <boxGeometry args={[2.55, 0.05, 1.3]} />
-        <meshStandardMaterial map={tex.concreteMap} color="#d6d0c4" roughness={0.85} />
-      </mesh>
-      <mesh position={[-0.78, 0.035, 0.9]} receiveShadow>
-        <boxGeometry args={[0.85, 0.04, 0.9]} />
-        <meshStandardMaterial color="#588e46" roughness={0.94} />
-      </mesh>
-
-      {/* Main Ground & First Floor Modern Massing */}
-      <mesh position={[0, 0.62, -0.2]} castShadow receiveShadow>
-        <boxGeometry args={[2.35, 1.18, 2.1]} />
-        <meshStandardMaterial map={tex.stuccoMap} color="#f1eae0" roughness={0.84} />
-      </mesh>
-      <mesh position={[0.08, 1.66, -0.15]} castShadow receiveShadow>
-        <boxGeometry args={[2.22, 1.04, 1.98]} />
-        <meshStandardMaterial map={tex.stuccoMap} color="#e8dfd2" roughness={0.84} />
-      </mesh>
-
-      {/* Iconic Vertical Stone-Clad Architectural Corner Pier */}
-      <mesh position={[-0.92, 1.16, 0.82]} castShadow receiveShadow>
-        <boxGeometry args={[0.56, 2.26, 0.44]} />
-        <meshStandardMaterial map={rTex.stoneBlockMap} color="#d2c7b4" roughness={0.78} />
-      </mesh>
-
-      {/* Cantilevered Front Portico + Balcony Frame */}
-      <mesh position={[0.25, 1.16, 0.92]} castShadow>
-        <boxGeometry args={[1.65, 0.12, 0.72]} />
-        <meshStandardMaterial color="#272c35" roughness={0.5} />
-      </mesh>
-      <mesh position={[0.25, 1.08, 0.92]}>
-        <boxGeometry args={[1.56, 0.03, 0.64]} />
-        <meshStandardMaterial map={rTex.shutterWoodMap} color="#9e6232" roughness={0.62} />
-      </mesh>
-      <mesh position={[0.98, 0.58, 1.16]} castShadow>
-        <boxGeometry args={[0.16, 1.12, 0.16]} />
-        <meshStandardMaterial color="#d8d2c6" roughness={0.78} />
-      </mesh>
-
-      {/* Glass Balcony Railing */}
-      <mesh position={[0.28, 1.38, 1.23]}>
-        <boxGeometry args={[1.52, 0.34, 0.04]} />
-        <meshPhysicalMaterial color="#8bc4f0" transparent opacity={0.48} roughness={0.08} metalness={0.15} />
-      </mesh>
-
-      {/* Large Panoramic Living & Bedroom Windows */}
-      {[
-        { pos: [0.35, 0.62, 0.87] as [number, number, number], size: [1.02, 0.74] as [number, number] },
-        { pos: [0.28, 1.66, 0.86] as [number, number, number], size: [1.15, 0.68] as [number, number] },
-      ].map((w, i) => (
-        <mesh key={i} position={w.pos}>
-          <planeGeometry args={w.size} />
-          <meshPhysicalMaterial
-            color={winGlow}
-            emissive="#ffcf82"
-            emissiveIntensity={winEmissive}
-            metalness={0.28}
-            roughness={0.1}
-            clearcoat={1}
-          />
-        </mesh>
-      ))}
-
-      {/* Rooftop Terrace Parapet + Tilted Free Solar Power Array (సోలార్ పవర్ ఉచితం!) */}
-      <mesh position={[0.08, 2.24, -0.15]} castShadow>
-        <boxGeometry args={[2.32, 0.14, 2.08]} />
-        <meshStandardMaterial color="#303640" roughness={0.6} />
-      </mesh>
-      <group position={[0.15, 2.48, -0.25]}>
-        {[-0.48, 0.48].map((px, i) => (
-          <mesh key={i} position={[px, 0.12, 0]} rotation={[0.35, 0, 0]} castShadow>
-            <boxGeometry args={[0.82, 0.03, 0.92]} />
-            <meshStandardMaterial map={rTex.solarPanelMap} metalness={0.68} roughness={0.18} />
-          </mesh>
-        ))}
-      </group>
-
-      {showBanner && (
-        <sprite ref={bannerRef} position={[0, 3.2, 0]} renderOrder={3}>
-          <spriteMaterial map={bannerTex} transparent depthWrite={false} toneMapped={false} />
-        </sprite>
-      )}
-    </group>
   );
 }
 
@@ -561,29 +425,46 @@ function SinglePlotSlab({
         </mesh>
       )}
 
-      {showLabels && !(hasVillaPreview && viewMode === "3d") && (
+      {showLabels && (!hasVillaPreview || viewMode === "top") && (
         <mesh
           ref={labelRef}
           position={[
             plot.center[0],
-            viewMode === "top" && hasVillaPreview ? slabTopY + 2.9 : slabTopY + 0.034,
+            viewMode === "top" && hasVillaPreview ? slabTopY + 2.45 : slabTopY + 0.034,
             plot.center[1],
           ]}
           rotation={[-Math.PI / 2, 0, 0]}
           renderOrder={viewMode === "top" && hasVillaPreview ? 5 : 2}
         >
-          <planeGeometry args={[lScale * 2.22, lScale * 1.4]} />
+          <planeGeometry args={[lScale * 2.1, lScale * 1.32]} />
           <meshBasicMaterial map={labelTex} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} />
         </mesh>
       )}
 
-      {hasVillaPreview && (
-        <DmoceSolarVillaPreview
-          plot={plot}
-          topY={slabTopY}
-          nightFactor={nightFactor}
-          showBanner={viewMode === "3d"}
-        />
+      {hasVillaPreview && !isFilteredOut && (
+        <group
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect(plot.id);
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            onHover(plot.id);
+            document.body.style.cursor = "pointer";
+          }}
+          onPointerOut={(e) => {
+            e.stopPropagation();
+            onHover(null);
+            document.body.style.cursor = "auto";
+          }}
+        >
+          <VariedPlotVilla
+            plot={plot}
+            topY={slabTopY}
+            status={status}
+            nightFactor={nightFactor}
+          />
+        </group>
       )}
     </group>
   );

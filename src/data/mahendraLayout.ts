@@ -5,6 +5,15 @@ import type {
   PlotStatus,
   Point2D,
 } from "@/types/plot";
+import {
+  NH216_ENU_POINTS,
+  SURROUND_TREE_ROWS_ENU,
+  TURANGI_POND_SPECS_ENU,
+  buildOffsetHighwayScenePath,
+  distToPolyline2D,
+  enuPolyToScene,
+  enuToScene,
+} from "./turangiMapFeatures";
 
 export const SCALE_FEET_PER_UNIT = 10; // 1 scene unit = 10 ft
 
@@ -684,39 +693,60 @@ export const BLOCK_CURB_PADS: Array<Point2D[]> = [
   ],
 ];
 
-// Diagonal Existing Drain (flows NW -> SE alongside NE boundary, then under NH-216 culvert & South!)
+// Closed Estate Perimeter Slab polygon (zero interior gaps!)
+export const ESTATE_PERIMETER_POLY: Point2D[] = [
+  cadToScene(850, -40),
+  cadToScene(842.75, 0),
+  cadToScene(666, 240.17),
+  cadToScene(639.9, 312.3),
+  cadToScene(611.81, 301.17),
+  cadToScene(581, 293.17),
+  cadToScene(526, 286.17),
+  cadToScene(496, 283.08),
+  cadToScene(441, 277.33),
+  cadToScene(386, 271.67),
+  cadToScene(356, 268.17),
+  cadToScene(301, 261.92),
+  cadToScene(246, 255.58),
+  cadToScene(216, 251.75),
+  cadToScene(156, 244),
+  cadToScene(96, 236.33),
+  cadToScene(66, 226.08),
+  cadToScene(7.5, 206.1),
+  cadToScene(-55.6, 184.0),
+  cadToScene(-88.0, 131.8),
+  cadToScene(-104.2, 111.0),
+  cadToScene(0, 30),
+  cadToScene(21, 0),
+  cadToScene(49, -40),
+];
+
+// Diagonal Existing Drain (flows NW -> SE along NE boundary, under culvert & south along NH-216!)
 export const EXISTING_DRAIN_CENTERLINE: Point2D[] = [
   cadToScene(595, 365),
   cadToScene(646, 315),
   cadToScene(686, 245),
   cadToScene(854, 8),
-  cadToScene(868, -48),
-  cadToScene(892, -160),
+  cadToScene(868, -20),
+  cadToScene(875, -52),
+  enuToScene(-10, -45),
+  enuToScene(7, -110),
+  enuToScene(28, -205),
 ];
 
-// NH-216 Highway (150'-0" wide divided 4-lane corridor tilted ~10.8° NNW-SSE per CAD & Satellite!)
-export const NH216_HIGHWAY_CENTERLINE: Point2D[] = [
-  cadToScene(830, 820), // North toward Kathipudi
-  cadToScene(885, 520),
-  cadToScene(935, 240),
-  cadToScene(960, -20), // Site entrance junction
-  cadToScene(990, -220),
-  cadToScene(1045, -560), // South toward Yanam & Amalapuram
-];
+// Georeferenced NH-216 Highway (exact 1.2km curve-matched ENU points from 3dd.blend / Esri z19!)
+export const NH216_HIGHWAY_CENTERLINE: Point2D[] = enuPolyToScene(NH216_ENU_POINTS);
+export const NH216_SLOPE = 0.058;
+export const nh216CenterXFt = (yf: number) => 918 - (yf + 20) * NH216_SLOPE;
 
-// NH-216 Cross Road / Turangi–Kovvuru Link (~600m north hint in far landscape)
-export const TURANGI_NORTH_LINK: Point2D[] = [
-  cadToScene(-350, 920),
-  cadToScene(300, 900),
-  cadToScene(830, 820),
-  cadToScene(1550, 740),
-];
+// NH-216 Cross Road placeholder (kept empty so aerial imagery remains authentic)
+export const TURANGI_NORTH_LINK: Point2D[] = [];
 
 // Entrance Arch & Culvert Coordinates (facing East toward NH-216)
 export const ENTRANCE_ARCH_POS = cadToScene(854, -20); // Twin-gate portal spanning 40' Avenue!
 export const CULVERT_BRIDGE_POS = cadToScene(870, -20); // Concrete culvert bridge over Existing Drain into NH-216
-export const GAZEBO_POS = cadToScene(775, 56); // Actual Thatched Gazebo Hut at NE Open Space!
-export const BILLBOARD_POS = cadToScene(846, -60); // Unobstructed live status & phone billboard at SE entrance plaza!
+export const GAZEBO_POS = cadToScene(784, 52); // Cleanly beside NE Open Space 6 Palms!
+export const BILLBOARD_POS = cadToScene(854, -76); // Clean unobstructed live status & phone billboard south of Security Cabin!
 
 // Showcase plots for 1-click "Preview Sample Community Villas"
 export const SAMPLE_VILLA_PLOT_IDS = ["5", "9", "18", "26", "34", "43", "53", "61", "71", "78"];
@@ -739,79 +769,68 @@ function buildTreePlacements(): TreePlacement[] {
   };
 
   // 1. Iconic 6 Coconut Palms seen in Nov 2025 Google Street View beside Gazebo & Culvert!
-  add(812, 16, "coconut", 1.15); // Standalone left palm near culvert (clear of billboard!)
-  add(788, 42, "coconut", 1.22); // 5 clustered coconut palms around gazebo
-  add(772, 68, "coconut", 1.28);
-  add(762, 54, "coconut", 1.18);
-  add(754, 72, "coconut", 1.12);
-  add(744, 62, "coconut", 1.25);
+  add(818, 16, "coconut", 1.12); // Standalone palm near culvert east lawn (clear of Utility/Arch!)
+  add(792, 46, "coconut", 1.18); // 5 clustered coconut palms behind Gazebo
+  add(776, 72, "coconut", 1.24);
+  add(764, 58, "coconut", 1.15);
+  add(754, 78, "coconut", 1.1);
+  add(742, 66, "coconut", 1.2);
 
-  // 2. Avenue Plantation along 40'-0" Wide Road (matching satellite tree pits!)
-  for (let xf = 75; xf <= 810; xf += 45) {
-    add(xf, -44, "broadleaf", 0.72 + ((xf % 3) * 0.08)); // South kerb avenue trees
-  }
-  for (let xf = 80; xf <= 740; xf += 62) {
-    // North edge saplings at block intervals (avoiding driveways)
-    if (Math.abs((xf - 81) % 140) > 22) {
-      add(xf, 3, "ornamental", 0.65);
-    }
+  // 2. Avenue Plantation along 40'-0" Wide Road South kerb (clean driveway clearance!)
+  for (let xf = 75; xf <= 815; xf += 60) {
+    add(xf, -43.0, "broadleaf", 0.68 + ((xf % 3) * 0.06));
   }
 
-  // 3. Avenue Plantation along the 5 internal 30'-0" CC Lanes
-  const roadXs = [67.5, 217.5, 357.5, 497.5, 637.5];
+  // 3. Avenue Plantation along the 5 internal 30'-0" CC Lanes at 60' shared plot boundaries (zero driveway block!)
+  const roadXs = [65.2, 215.2, 355.2, 495.2, 635.2];
   roadXs.forEach((rx, rIdx) => {
-    const maxY = rIdx === 0 ? 210 : 240;
-    for (let yf = 38; yf <= maxY; yf += 52) {
-      add(rx, yf, "ornamental", 0.62);
-      add(rx + 27, yf + 24, "ornamental", 0.62);
+    const maxY = rIdx === 0 ? 185 : 210;
+    for (let yf = 60; yf <= maxY; yf += 90) {
+      add(rx, yf, "ornamental", 0.5);
+      add(rx + 31.6, yf + 30, "ornamental", 0.5);
     }
   });
 
-  // 4. Landscaped Trees inside West Children's Park (0.292 C) & NE Park (0.257 C)
-  add(-32, 165, "broadleaf", 1.12);
-  add(-64, 152, "coconut", 1.16);
-  add(-72, 118, "broadleaf", 0.98);
-  add(-18, 86, "ornamental", 0.85);
-  add(702, 148, "broadleaf", 1.04);
-  add(695, 195, "ornamental", 0.82);
+  // 4. Landscaped Trees inside West Children's Park (0.292 C) & NE Park (clear of jogging ring!)
+  add(-20, 184, "broadleaf", 1.05);
+  add(-72, 102, "coconut", 1.14);
+  add(-64, 86, "broadleaf", 0.94);
+  add(-14, 70, "ornamental", 0.8);
+  add(692, 145, "broadleaf", 1.0);
+  add(690, 200, "ornamental", 0.8);
 
-  // 5. Authentic Turangi / Godavari Delta Paddy-Bund Palms & Horizon Tree Line outside estate
-  const bundTrees: Array<[number, number, TreePlacement["kind"], number]> = [
-    [-210, 260, "palmyra", 1.35],
-    [-225, 220, "palmyra", 1.28],
-    [-190, 90, "coconut", 1.2],
-    [-280, -80, "broadleaf", 1.4],
-    [-140, -170, "palmyra", 1.3],
-    [120, -210, "coconut", 1.22],
-    [135, -225, "coconut", 1.16],
-    [420, -180, "palmyra", 1.32],
-    [710, -195, "broadleaf", 1.35],
-    [220, 420, "palmyra", 1.3],
-    [245, 435, "palmyra", 1.22],
-    [540, 440, "coconut", 1.24],
-    [805, 290, "palmyra", 1.34],
-    [820, 260, "palmyra", 1.26],
-    [1160, 210, "coconut", 1.25],
-    [1180, 185, "coconut", 1.18],
-    [1210, -130, "broadleaf", 1.35],
-    [1120, -300, "palmyra", 1.28],
-    [730, 560, "broadleaf", 1.32],
-    [-40, 490, "broadleaf", 1.36],
-  ];
-  // Dense natural coastal tree line ring along surrounding paddy bunds & distant horizon (~950-1550 ft radius)
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2;
-    const r = 720 + ((i * 197) % 480);
-    const xf = 400 + Math.cos(a) * r * 1.15;
-    const yf = 125 + Math.sin(a) * r * 0.72;
-    // Skip right on top of NH-216 corridor
-    if (xf > 790 && xf < 1110) continue;
-    const kind: TreePlacement["kind"] = i % 3 === 0 ? "coconut" : i % 5 === 0 ? "palmyra" : "broadleaf";
-    bundTrees.push([xf, yf, kind, 1.15 + ((i * 17) % 5) * 0.14]);
+  // 5. Real Map-Aligned Turangi / Godavari Delta Tree Clusters (Twin Ponds, Drain Ditch, Bunds & Farm Road)
+  for (const st of SURROUND_TREE_ROWS_ENU) {
+    trees.push({
+      pos: enuToScene(st.e, st.n),
+      kind: st.kind,
+      scale: st.scale,
+      seed: seed++,
+    });
   }
-  bundTrees.forEach(([xf, yf, kind, sc]) => add(xf, yf, kind, sc));
 
-  return trees;
+  // Pond polygons mapped to scene space so zero trees spawn inside water basins!
+  const pondScenePolys = TURANGI_POND_SPECS_ENU.map((p) => enuPolyToScene(p.polyEnu));
+  const [satX, satZ] = enuToScene(43, -22);
+  const inPoly = (px: number, pz: number, poly: Point2D[]) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, zi] = poly[i];
+      const [xj, zj] = poly[j];
+      if ((zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi || 1e-9) + xi) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  };
+
+  // Final strict filter: zero trees on NH-216 carriageway/shoulders, ponds, or Satyam/Baptist roofs!
+  return trees.filter(({ pos: [tx, tz] }) => {
+    if (distToPolyline2D(tx, tz, NH216_HIGHWAY_CENTERLINE) < 4.4) return false;
+    if (Math.hypot(tx - satX, tz - satZ) < 6.5) return false;
+    if (pondScenePolys.some((poly) => inPoly(tx, tz, poly))) return false;
+    return true;
+  });
 }
 
 export const TREE_PLACEMENTS: TreePlacement[] = buildTreePlacements();
@@ -845,27 +864,21 @@ function buildStreetLamps(): LampPlacement[] {
 
 export const STREET_LAMPS: LampPlacement[] = buildStreetLamps();
 
-// Animated Traffic Loops (NH-216 4-lane highway + internal estate visitors!)
-export const TRAFFIC_NH216_NORTHBOUND: Point2D[] = [
-  cadToScene(1038, -520),
-  cadToScene(982, -200),
-  cadToScene(952, -20),
-  cadToScene(927, 240),
-  cadToScene(877, 520),
-  cadToScene(822, 780),
-];
+// Animated Traffic Loops (exact offset lanes on NH-216 4-lane highway + internal estate visitors!)
+export const TRAFFIC_NH216_NORTHBOUND: Point2D[] = buildOffsetHighwayScenePath(
+  NH216_ENU_POINTS.slice(1, -1),
+  3.2,
+  true
+);
 
-export const TRAFFIC_NH216_SOUTHBOUND: Point2D[] = [
-  cadToScene(846, 780),
-  cadToScene(901, 520),
-  cadToScene(951, 240),
-  cadToScene(976, -20),
-  cadToScene(1006, -200),
-  cadToScene(1062, -520),
-];
+export const TRAFFIC_NH216_SOUTHBOUND: Point2D[] = buildOffsetHighwayScenePath(
+  NH216_ENU_POINTS.slice(1, -1),
+  3.2,
+  false
+);
 
 export const TRAFFIC_INTERNAL_AVENUE: Point2D[] = [
-  cadToScene(940, -10),
+  enuToScene(-5.0, -5.0),
   cadToScene(854, -10), // Enters cleanly through North Gate lane (never hits center pillar!)
   cadToScene(651, -12),
   cadToScene(371, -12),
@@ -875,14 +888,17 @@ export const TRAFFIC_INTERNAL_AVENUE: Point2D[] = [
   cadToScene(237, -28),
   cadToScene(651, -28),
   cadToScene(854, -30), // Exits cleanly through South Gate lane!
-  cadToScene(940, -30),
+  enuToScene(-5.0, -11.5),
 ];
 
-// Nearby Real Estate / Site Info summary constants
+// Nearby Real Estate & Actual Map Structures across NH-216 (ENU calibrated onto 3dd.blend / z19)
 export const SITE_SURROUNDING_POINTS = {
-  satyamCarCare: cadToScene(1090, 20), // Directly opposite across NH-216!
-  northPond1: cadToScene(1160, 245), // Northeast aquaculture fish ponds seen on satellite!
-  northPond2: cadToScene(1290, 225),
+  baptistHall: enuToScene(42, -13), // White gable hall (Baptist Community Hall, Yesu Krupa)
+  satyamCarCare: enuToScene(44, -28), // Sri Satyam Car Care dark metal workshop roof
+  southCommercial: enuToScene(46, -56), // Commercial annex shed & sandy yard South of Satyam
+  swPumpHut: enuToScene(-283.5, -43.5), // Actual SW concrete irrigation room seen in map corner
+  northPond1: enuToScene(30, 148),
+  northPond2: enuToScene(96, 147),
 };
 
 // -----------------------------------------------------------------------------
@@ -899,9 +915,9 @@ export interface CarVisitStop {
 // and exits cleanly through the South Exit Gate (yf = -30), visiting every single lane & corner!
 const CAR_PATH_CAD_POINTS: Array<[number, number]> = [
   // 0: Arrive along NH-216 Highway looking at Entrance Culvert & Car Care opposite
-  [944, -110],
-  [940, -52],
-  [922, -16],
+  [907, -110],
+  [904, -52],
+  [896, -16],
   // 1: Cross Culvert & drive right through the OPEN NORTH ENTRY GATE (yf = -10, clear of center pillar!)
   [884, -11],
   [854, -10],
@@ -1044,39 +1060,7 @@ export interface SurroundingBuilding {
   hasCompoundWall: boolean;
 }
 
-// Actual unpaved/rural cross-tracks visible east of aquaculture ponds & into Kovvuru Rd edge
-export const TURANGI_SPUR_ROADS: Point2D[][] = [
-  // East pond-side track from NH-216 across to neighboring eastern open layout grid
-  [cadToScene(980, -18), cadToScene(1180, 12), cadToScene(1480, 48), cadToScene(1760, 75)],
-  [cadToScene(1520, -160), cadToScene(1545, 55), cadToScene(1570, 260)],
-  [cadToScene(1660, -150), cadToScene(1685, 70), cadToScene(1710, 265)],
-];
-
-// Actual neighboring industrial sheds along Turangi-Kovvuru Rd (far North) & site sheds east
-export const TURANGI_LANDMARKS: SurroundingLandmark[] = [
-  { id: "kovvuru-works-1", label: "Kovvuru Rd Workshop Shed", kind: "shed_works", pos: cadToScene(960, 735), rot: -0.14, halfW: 3.2, halfD: 1.8 },
-  { id: "kovvuru-works-2", label: "Kovvuru Rd Godown Shed", kind: "shed_works", pos: cadToScene(1125, 710), rot: -0.14, halfW: 3.6, halfD: 1.9 },
-  { id: "east-site-shed", label: "East Layout Site Office", kind: "site_office", pos: cadToScene(1615, 22), rot: -0.05, halfW: 1.8, halfD: 1.4 },
-];
-
-// Actual houses & sheds ONLY where satellite shows structures (Sri Satyam adjacent, Far NE Turangi town edge & South bend)
-export const TURANGI_BUILDINGS: SurroundingBuilding[] = [
-  // Small auxiliary service room just south-east of Sri Satyam Car Care across NH-216
-  { id: "tb-care-annex", pos: cadToScene(1128, -55), rot: 0.19, kind: "shed", floors: 1, width: 2.2, depth: 1.6, wallColor: "#e5e7eb", accentColor: "#475569", roofColor: "#64748b", hasCompoundWall: false },
-
-  // Neighboring East Layout small site houses (visible in 2026 satellite east of fish ponds)
-  { id: "tb-east-1", pos: cadToScene(1625, 130), rot: -0.05, kind: "house", floors: 1, width: 2.0, depth: 1.6, wallColor: "#fef3c7", accentColor: "#b45309", roofColor: "#94a3b8", hasCompoundWall: true },
-  { id: "tb-east-2", pos: cadToScene(1735, -35), rot: -0.06, kind: "house", floors: 1, width: 1.9, depth: 1.6, wallColor: "#f1f5f9", accentColor: "#0f766e", roofColor: "#64748b", hasCompoundWall: true },
-
-  // Far NE along Turangi-Kovvuru Rd leading into Turangi East homes
-  { id: "tb-kov-1", pos: cadToScene(1265, 675), rot: -0.14, kind: "house", floors: 2, width: 2.2, depth: 1.8, wallColor: "#fae8d4", accentColor: "#92400e", roofColor: "#78350f", hasCompoundWall: true },
-  { id: "tb-kov-2", pos: cadToScene(1365, 650), rot: -0.12, kind: "house", floors: 1, width: 2.1, depth: 1.7, wallColor: "#f8fafc", accentColor: "#1d4ed8", roofColor: "#64748b", hasCompoundWall: true },
-  { id: "tb-kov-3", pos: cadToScene(1465, 625), rot: -0.12, kind: "duplex", floors: 2, width: 2.4, depth: 1.9, wallColor: "#fef9c3", accentColor: "#a16207", roofColor: "#64748b", hasCompoundWall: true },
-  { id: "tb-kov-4", pos: cadToScene(1560, 595), rot: -0.1, kind: "house", floors: 2, width: 2.2, depth: 1.8, wallColor: "#ecfdf5", accentColor: "#047857", roofColor: "#9a3412", hasCompoundWall: true },
-  { id: "tb-kov-5", pos: cadToScene(1655, 575), rot: -0.12, kind: "house", floors: 1, width: 2.0, depth: 1.7, wallColor: "#f1f5f9", accentColor: "#334155", roofColor: "#475569", hasCompoundWall: true },
-
-  // Highway-side small rural houses / sheds far south along NH-216 (past the drain bend in satellite)
-  { id: "tb-sth-1", pos: cadToScene(910, -355), rot: 0.16, kind: "shed", floors: 1, width: 2.5, depth: 1.9, wallColor: "#e2e8f0", accentColor: "#9a3412", roofColor: "#64748b", hasCompoundWall: true },
-  { id: "tb-sth-2", pos: cadToScene(1145, -525), rot: -0.16, kind: "house", floors: 1, width: 2.1, depth: 1.7, wallColor: "#fef3c7", accentColor: "#b45309", roofColor: "#78350f", hasCompoundWall: true },
-  { id: "tb-sth-3", pos: cadToScene(1210, -565), rot: -0.14, kind: "house", floors: 2, width: 2.3, depth: 1.8, wallColor: "#f8fafc", accentColor: "#0369a1", roofColor: "#64748b", hasCompoundWall: true },
-];
+// Actual surrounding context comes from real-world 3dd.blend geometry & aerial map; keep no fictional extras
+export const TURANGI_SPUR_ROADS: Point2D[][] = [];
+export const TURANGI_LANDMARKS: SurroundingLandmark[] = [];
+export const TURANGI_BUILDINGS: SurroundingBuilding[] = [];
