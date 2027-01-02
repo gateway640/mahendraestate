@@ -48,8 +48,8 @@ export function ScenePopover() {
   const localOverrides = useMahendraStore((s) => s.localOverrides);
   const resetLocalOverrides = useMahendraStore((s) => s.resetLocalOverrides);
   const villaPreviewPlotIds = useMahendraStore((s) => s.villaPreviewPlotIds);
+  const setAllHousesVisible = useMahendraStore((s) => s.setAllHousesVisible);
   const toggleSampleCommunityVillas = useMahendraStore((s) => s.toggleSampleCommunityVillas);
-  const clearVillaPreviews = useMahendraStore((s) => s.clearVillaPreviews);
 
   if (!showScenePanel) return null;
 
@@ -217,29 +217,43 @@ export function ScenePopover() {
           </div>
         </div>
 
-        <button
-          onClick={toggleSampleCommunityVillas}
-          className={`w-full py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
-            villaPreviewPlotIds.length >= 6
-              ? "border-emerald-400/65 bg-emerald-500/20 text-emerald-200"
-              : "border-white/12 bg-white/[0.04] text-slate-200 hover:bg-white/10"
-          }`}
-        >
-          <Home className="h-3.5 w-3.5 text-amber-300" />
-          {villaPreviewPlotIds.length >= 6
-            ? "Hide Sample Villas (Show Open Plots)"
-            : "Preview Sample Community (10 Villas)"}
-        </button>
-
-        {villaPreviewPlotIds.length > 0 && villaPreviewPlotIds.length < 6 && (
-          <button
-            onClick={clearVillaPreviews}
-            className="w-full py-2 rounded-xl border border-amber-400/40 bg-amber-400/12 text-xs font-semibold text-amber-200 hover:bg-amber-400/20 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Home className="h-3.5 w-3.5" />
-            Clear {villaPreviewPlotIds.length} 3D Villa Preview{villaPreviewPlotIds.length > 1 ? "s" : ""}
-          </button>
-        )}
+        {/* 3D Houses Toggle */}
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-semibold text-slate-300">3D Plot Houses</span>
+          <div className="grid grid-cols-3 gap-1">
+            <button
+              onClick={() => setAllHousesVisible(false)}
+              className={`py-2 px-1 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
+                villaPreviewPlotIds.length === 0
+                  ? "border-amber-400/75 bg-amber-400/18 text-amber-200"
+                  : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"
+              }`}
+            >
+              No Houses
+            </button>
+            <button
+              onClick={() => setAllHousesVisible(true)}
+              className={`py-2 px-1 rounded-xl text-[11px] font-semibold border transition cursor-pointer inline-flex items-center justify-center gap-1 ${
+                villaPreviewPlotIds.length >= 60
+                  ? "border-emerald-400/70 bg-emerald-500/20 text-emerald-200"
+                  : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"
+              }`}
+            >
+              <Home className="h-3 w-3" />
+              All Houses
+            </button>
+            <button
+              onClick={toggleSampleCommunityVillas}
+              className={`py-2 px-1 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
+                villaPreviewPlotIds.length > 0 && villaPreviewPlotIds.length < 60
+                  ? "border-sky-400/70 bg-sky-500/20 text-sky-200"
+                  : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"
+              }`}
+            >
+              Sample 10
+            </button>
+          </div>
+        </div>
 
         {/* Realtor Live Edit */}
         <div className="pt-2.5 border-t border-white/10 space-y-2">

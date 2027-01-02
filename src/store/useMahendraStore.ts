@@ -108,6 +108,7 @@ interface MahendraState {
   toggleComparePlot: (plotId: string) => void;
   clearCompared: () => void;
   toggleVillaPreview: (plotId: string) => void;
+  setAllHousesVisible: (show: boolean) => void;
   toggleSampleCommunityVillas: () => void;
   clearVillaPreviews: () => void;
 
@@ -184,7 +185,7 @@ export const useMahendraStore = create<MahendraState>((set, get) => ({
   selectedPlotId: null,
   hoveredPlotId: null,
   comparedPlotIds: [],
-  villaPreviewPlotIds: MAHENDRA_PLOTS.map((p) => p.id),
+  villaPreviewPlotIds: [],
 
   filterMode: "all",
   facingFilter: "all",
@@ -328,7 +329,17 @@ export const useMahendraStore = create<MahendraState>((set, get) => ({
       get().showToast(`Cleared 3D villa preview on Plot ${plotId}`, "info");
     } else {
       set({ villaPreviewPlotIds: [...cur, plotId] });
-      get().showToast(`DMOCE Solar Duplex Villa placed on Plot ${plotId}`, "success");
+      get().showToast(`3D house placed on Plot ${plotId}`, "success");
+    }
+  },
+
+  setAllHousesVisible: (show) => {
+    if (show) {
+      set({ villaPreviewPlotIds: MAHENDRA_PLOTS.map((p) => p.id) });
+      get().showToast("Showing 3D houses across all 80 plots", "success");
+    } else {
+      set({ villaPreviewPlotIds: [] });
+      get().showToast("Houses hidden — showing open plot layout", "info");
     }
   },
 
@@ -339,7 +350,7 @@ export const useMahendraStore = create<MahendraState>((set, get) => ({
       get().showToast("Returned all 80 plots to pure open layout view", "info");
     } else {
       set({ villaPreviewPlotIds: SAMPLE_VILLA_PLOT_IDS });
-      get().showToast("Showing 10 DMOCE Solar Duplex Villas across all lanes", "success");
+      get().showToast("Showing 10 Sample 3D Houses across lanes", "success");
     }
   },
 
