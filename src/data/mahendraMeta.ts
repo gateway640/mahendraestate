@@ -1,3 +1,5 @@
+import type { PlotFacing } from "@/types/plot";
+
 export interface NearbyPlace {
   name: string;
   category: "Highway & Transit" | "Shopping & Landmarks" | "Govt & Civic" | "Hospitals & Port";
@@ -67,7 +69,8 @@ export const PROJECT_INFO = {
   utilityAcres: 0.0275,
   roadsAcres: 1.67,
   totalPlots: 80,
-  defaultRatePerSqYd: 18000,
+  eastRatePerSqYd: 22000,
+  westRatePerSqYd: 21000,
   amenities: [
     { en: "30' & 40' CC Concrete Roads", te: "30 & 40 ఫీట్ సి సి రోడ్స్" },
     { en: "CC Stormwater Drainages", te: "సి.సి. డ్రైనేజీస్" },
@@ -179,3 +182,19 @@ export const SITE_MEDIA_ITEMS = [
       "Ground-level Google Street View showing the 40'-0\" culvert entry off NH-216, thatched visitor gazebo hut, 6 coconut palms, and northeast existing drain.",
   },
 ];
+
+export function getFacingRatePerSqYd(facing?: PlotFacing): number | null {
+  if (!facing) return null;
+  const f = facing.toLowerCase();
+  if (f.includes("east")) return PROJECT_INFO.eastRatePerSqYd;
+  if (f.includes("west")) return PROJECT_INFO.westRatePerSqYd;
+  return null;
+}
+
+export function formatSqYdRate(facing?: PlotFacing, compact = false): string {
+  const rate = getFacingRatePerSqYd(facing);
+  if (rate === null) return compact ? "Enquire" : "On Request";
+  return compact
+    ? `₹${rate.toLocaleString("en-IN")}/yd²`
+    : `₹${rate.toLocaleString("en-IN")} / sq yd`;
+}

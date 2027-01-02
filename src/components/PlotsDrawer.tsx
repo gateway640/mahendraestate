@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import { RotateCcw, Search, X } from "lucide-react";
 import { MAHENDRA_PLOTS } from "@/data/mahendraLayout";
-import { formatINR, getEffectivePlotStatus, useMahendraStore } from "@/store/useMahendraStore";
+import { formatSqYdRate } from "@/data/mahendraMeta";
+import { getEffectivePlotStatus, useMahendraStore } from "@/store/useMahendraStore";
 import type { FacingFilter, PlotDefinition } from "@/types/plot";
 
 const FACING_CHIPS: FacingFilter[] = ["all", "East", "West", "South", "Corner"];
@@ -22,7 +23,6 @@ export function PlotsDrawer() {
   const setShowPlotsDrawer = useMahendraStore((s) => s.setShowPlotsDrawer);
   const statuses = useMahendraStore((s) => s.statuses);
   const localOverrides = useMahendraStore((s) => s.localOverrides);
-  const ratePerSqYd = useMahendraStore((s) => s.ratePerSqYd);
   const filterMode = useMahendraStore((s) => s.filterMode);
   const setFilterMode = useMahendraStore((s) => s.setFilterMode);
   const facingFilter = useMahendraStore((s) => s.facingFilter);
@@ -175,8 +175,8 @@ export function PlotsDrawer() {
                       {hasVilla && <span className="text-[9px]">🏡</span>}
                     </div>
                     <div className="text-[10px] text-slate-300 mt-1">{p.areaSqYd.toFixed(0)} yd²</div>
-                    <div className="text-[9px] text-slate-400 truncate mt-0.5">
-                      {formatINR(p.areaSqYd * ratePerSqYd)}
+                    <div className="text-[9px] text-amber-300/90 font-semibold truncate mt-0.5">
+                      {formatSqYdRate(p.facing, true)}
                     </div>
                   </div>
                 </button>

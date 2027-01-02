@@ -878,14 +878,22 @@ export function paintBillboardCanvas(
       ctx.fillText(line.trimEnd(), 46, y);
       line = token;
       y += lineH;
-      if (y > H - 104) break;
+      if (y > H - 152) break;
     } else {
       line = test;
     }
   }
-  if (line && y <= H - 94) {
+  if (line && y <= H - 144) {
     ctx.fillText(line.trimEnd(), 46, y);
   }
+
+  ctx.fillStyle = "#1c2432";
+  ctx.fillRect(0, H - 126, W, 54);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 25px 'Inter', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("EAST FACING: ₹22,000 / SQ.YD   ·   WEST FACING: ₹21,000 / SQ.YD", W / 2, H - 98);
+  ctx.textAlign = "left";
 
   ctx.fillStyle = "#111827";
   ctx.fillRect(0, H - 72, W, 72);

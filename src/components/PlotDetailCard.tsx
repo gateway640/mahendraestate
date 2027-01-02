@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
-  Calculator,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -10,11 +9,17 @@ import {
   Home,
   Phone,
   Share2,
+  Tag,
   X,
 } from "lucide-react";
 import { MAHENDRA_PLOTS, PLOT_MAP } from "@/data/mahendraLayout";
-import { CONTACT_NUMBERS, PROJECT_INFO } from "@/data/mahendraMeta";
-import { formatINR, getEffectivePlotStatus, useMahendraStore } from "@/store/useMahendraStore";
+import {
+  CONTACT_NUMBERS,
+  PROJECT_INFO,
+  formatSqYdRate,
+  getFacingRatePerSqYd,
+} from "@/data/mahendraMeta";
+import { getEffectivePlotStatus, useMahendraStore } from "@/store/useMahendraStore";
 
 export function PlotDetailCard() {
   const selectedPlotId = useMahendraStore((s) => s.selectedPlotId);
@@ -23,19 +28,12 @@ export function PlotDetailCard() {
   const localOverrides = useMahendraStore((s) => s.localOverrides);
   const realtorMode = useMahendraStore((s) => s.realtorMode);
   const togglePlotStatusLocal = useMahendraStore((s) => s.togglePlotStatusLocal);
-  const ratePerSqYd = useMahendraStore((s) => s.ratePerSqYd);
-  const setRatePerSqYd = useMahendraStore((s) => s.setRatePerSqYd);
   const comparedPlotIds = useMahendraStore((s) => s.comparedPlotIds);
   const toggleComparePlot = useMahendraStore((s) => s.toggleComparePlot);
   const setShowCompareBar = useMahendraStore((s) => s.setShowCompareBar);
   const villaPreviewPlotIds = useMahendraStore((s) => s.villaPreviewPlotIds);
   const toggleVillaPreview = useMahendraStore((s) => s.toggleVillaPreview);
   const showToast = useMahendraStore((s) => s.showToast);
-
-  const [showEmi, setShowEmi] = useState(false);
-  const [downPct, setDownPct] = useState(25);
-  const [tenureYr, setTenureYr] = useState(10);
-  const [interestPct, setInterestPct] = useState(8.9);
 
   const plot = selectedPlotId ? PLOT_MAP[selectedPlotId] : null;
   const status = plot ? getEffectivePlotStatus(plot.id, statuses, localOverrides) : "sold";
@@ -48,19 +46,11 @@ export function PlotDetailCard() {
 
   if (!plot) return null;
 
-  const totalPrice = Math.round(plot.areaSqYd * ratePerSqYd);
+  const sqYdRateLabel = formatSqYdRate(plot.facing);
+  const facingRate = getFacingRatePerSqYd(plot.facing);
+  const isEastTier = facingRate === PROJECT_INFO.eastRatePerSqYd;
+  const isWestTier = facingRate === PROJECT_INFO.westRatePerSqYd;
   const isCompared = comparedPlotIds.includes(plot.id);
-
-  const downAmount = (totalPrice * downPct) / 100;
-  const principal = Math.max(0, totalPrice - downAmount);
-  const monthlyRate = interestPct / 12 / 100;
-  const months = tenureYr * 12;
-  const emi =
-    monthlyRate > 0
-      ? (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) /
-        (Math.pow(1 + monthlyRate, months) - 1)
-      : principal / Math.max(1, months);
-  const stampDutyEst = Math.round(totalPrice * 0.075);
 
   const shareUrl = (() => {
     const base =
@@ -70,7 +60,7 @@ export function PlotDetailCard() {
   })();
 
   const handleShare = () => {
-    const text = `Sri Mahendra Estates (KAUDA L.P.No. 4/2026/1104 · Turangi NH-216)\nPlot ${plot.id} (${status === "available" ? "AVAILABLE" : "BOOKED"})\nArea: ${plot.areaSqYd.toFixed(2)} sq yd · Size: ${plot.sizeLabel}\nFacing: ${plot.facing} · Road: ${plot.roadWidthFt}' CC\n3D View: ${shareUrl}`;
+    const text = `Sri Mahendra Estates (KAUDA L.P.No. 4/2026/1104 · Turangi NH-216)\nPlot ${plot.id} (${status === "available" ? "AVAILABLE" : "BOOKED"})\nArea: ${plot.areaSqYd.toFixed(2)} sq yd · Size: ${plot.sizeLabel}\nFacing: ${plot.facing} · Sq. Yd. Rate: ${sqYdRateLabel}\nRoad: ${plot.roadWidthFt}' CC\n3D View: ${shareUrl}`;
     const waNumber =
       process.env.NEXT_PUBLIC_CONTACT_WHATSAPP?.replace(/\D/g, "") ||
       CONTACT_NUMBERS[0].whatsapp;
@@ -186,7 +176,7 @@ export function PlotDetailCard() {
           {[
             { label: "OFFICIAL AREA", value: `${plot.areaSqYd.toFixed(2)} sq yd` },
             { label: "PLOT SIZE", value: plot.sizeLabel },
-            { label: "EST. VALUE", value: formatINR(totalPrice), accent: true },
+            { label: "SQ. YD. RATE", value: sqYdRateLabel, accent: true },
             { label: "ROAD ACCESS", value: `${plot.roadWidthFt}' CC Road` },
             { label: "SURVEY R.S. NO.", value: "14-39, 40, 41" },
             { label: "APPROVAL", value: "KAUDA 4/2026" },
@@ -229,98 +219,40 @@ export function PlotDetailCard() {
           </div>
         </div>
 
-        {/* Price & EMI Calculator with Editable Rate */}
-        <div className="rounded-xl bg-white/[0.035] border border-white/8 overflow-hidden">
-          <button
-            onClick={() => setShowEmi(!showEmi)}
-            className="w-full px-3 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-200 hover:bg-white/5 transition cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Calculator className="h-3.5 w-3.5 text-amber-300" />
-              Rate &amp; EMI Estimator
-            </span>
-            <span className="text-amber-300 text-[11px]">{showEmi ? "Hide" : "Open"}</span>
-          </button>
-
-          {showEmi && (
-            <div className="px-3 pb-3 pt-1 space-y-2.5 border-t border-white/8">
-              <div>
-                <div className="flex justify-between text-[11px] mb-1">
-                  <span className="text-slate-400">Rate / sq yd (adjustable)</span>
-                  <span className="font-bold text-amber-300">₹{ratePerSqYd.toLocaleString("en-IN")}</span>
-                </div>
-                <input
-                  type="range"
-                  min={10000}
-                  max={35000}
-                  step={500}
-                  value={ratePerSqYd}
-                  onChange={(e) => setRatePerSqYd(Number(e.target.value))}
-                  className="w-full mahendra-range-neutral"
-                />
-              </div>
-
-              <div>
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-slate-400">Down Payment ({downPct}%)</span>
-                  <span className="font-semibold text-white">{formatINR(downAmount)}</span>
-                </div>
-                <input
-                  type="range"
-                  min={10}
-                  max={70}
-                  step={5}
-                  value={downPct}
-                  onChange={(e) => setDownPct(Number(e.target.value))}
-                  className="w-full mahendra-range-neutral"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <div className="flex justify-between text-[10.5px] mb-1">
-                    <span className="text-slate-400">Tenure</span>
-                    <span className="text-white font-semibold">{tenureYr} yr</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={3}
-                    max={20}
-                    step={1}
-                    value={tenureYr}
-                    onChange={(e) => setTenureYr(Number(e.target.value))}
-                    className="w-full mahendra-range-neutral"
-                  />
-                </div>
-                <div>
-                  <div className="flex justify-between text-[10.5px] mb-1">
-                    <span className="text-slate-400">Rate</span>
-                    <span className="text-white font-semibold">{interestPct}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={7}
-                    max={14}
-                    step={0.1}
-                    value={interestPct}
-                    onChange={(e) => setInterestPct(Number(e.target.value))}
-                    className="w-full mahendra-range-neutral"
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-amber-400/10 border border-amber-400/25 px-2.5 py-2 flex items-center justify-between">
-                <div>
-                  <div className="text-[10px] text-amber-200/80 uppercase font-bold">Est. Monthly EMI</div>
-                  <div className="text-base font-extrabold text-amber-300">{formatINR(Math.round(emi))}</div>
-                </div>
-                <div className="text-right">
-                  <div className="text-[9.5px] text-slate-400">Est. Reg. (~7.5%)</div>
-                  <div className="text-[11px] font-bold text-slate-200">{formatINR(stampDutyEst)}</div>
-                </div>
+        {/* Facing-Wise Square Yard Rate Schedule */}
+        <div className="rounded-xl bg-white/[0.035] border border-white/8 p-3 space-y-2">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-slate-300 uppercase">
+            <Tag className="h-3.5 w-3.5 text-amber-300" />
+            Square Yard Rate Schedule
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div
+              className={`rounded-lg border px-2.5 py-2 ${
+                isEastTier
+                  ? "border-amber-400/70 bg-amber-400/15"
+                  : "border-white/8 bg-white/[0.03]"
+              }`}
+            >
+              <div className="text-[10px] font-bold uppercase text-slate-400">East Facing</div>
+              <div className="text-sm font-extrabold text-amber-300 mt-0.5">
+                ₹{PROJECT_INFO.eastRatePerSqYd.toLocaleString("en-IN")}
+                <span className="text-[10px] font-semibold text-slate-300"> / sq yd</span>
               </div>
             </div>
-          )}
+            <div
+              className={`rounded-lg border px-2.5 py-2 ${
+                isWestTier
+                  ? "border-amber-400/70 bg-amber-400/15"
+                  : "border-white/8 bg-white/[0.03]"
+              }`}
+            >
+              <div className="text-[10px] font-bold uppercase text-slate-400">West Facing</div>
+              <div className="text-sm font-extrabold text-emerald-300 mt-0.5">
+                ₹{PROJECT_INFO.westRatePerSqYd.toLocaleString("en-IN")}
+                <span className="text-[10px] font-semibold text-slate-300"> / sq yd</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Direct Booking Contacts */}

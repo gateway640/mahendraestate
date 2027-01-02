@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { MAHENDRA_PLOTS, SAMPLE_VILLA_PLOT_IDS } from "@/data/mahendraLayout";
-import { PROJECT_INFO } from "@/data/mahendraMeta";
 import type {
   CarCameraMode,
   CarDriveMode,
@@ -41,7 +40,6 @@ interface MahendraState {
   lastUpdatedAt: string | null;
   isSyncing: boolean;
   realtorMode: boolean;
-  ratePerSqYd: number;
 
   selectedPlotId: string | null;
   hoveredPlotId: string | null;
@@ -101,7 +99,6 @@ interface MahendraState {
   toggleRealtorMode: () => void;
   togglePlotStatusLocal: (plotId: string) => void;
   resetLocalOverrides: () => void;
-  setRatePerSqYd: (rate: number) => void;
 
   selectPlot: (plotId: string | null, flyTo?: boolean) => void;
   setHoveredPlot: (plotId: string | null) => void;
@@ -180,7 +177,6 @@ export const useMahendraStore = create<MahendraState>((set, get) => ({
   lastUpdatedAt: null,
   isSyncing: false,
   realtorMode: false,
-  ratePerSqYd: PROJECT_INFO.defaultRatePerSqYd,
 
   selectedPlotId: null,
   hoveredPlotId: null,
@@ -274,8 +270,6 @@ export const useMahendraStore = create<MahendraState>((set, get) => ({
     set({ localOverrides: {} });
     get().showToast("Reset local status edits back to live feed", "info");
   },
-
-  setRatePerSqYd: (rate) => set({ ratePerSqYd: Math.max(5000, Math.min(80000, rate)) }),
 
   selectPlot: (plotId, flyTo = true) => {
     if (plotId === null) {
@@ -485,14 +479,4 @@ export function getEffectivePlotStatus(
   overrides: Record<string, PlotStatus>
 ): PlotStatus {
   return overrides[plotId] ?? statuses[plotId] ?? "available";
-}
-
-export function formatINR(amount: number): string {
-  if (amount >= 10_000_000) {
-    return `₹${(amount / 10_000_000).toFixed(2)} Cr`;
-  }
-  if (amount >= 100_000) {
-    return `₹${(amount / 100_000).toFixed(2)} L`;
-  }
-  return `₹${Math.round(amount).toLocaleString("en-IN")}`;
 }

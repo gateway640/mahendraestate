@@ -59,7 +59,8 @@ export type FacingFilter = "all" | "East" | "West" | "South" | "Corner";
 export interface PlotsApiResponse {
   source: "live-sheet" | "cached-snapshot";
   updatedAt: string;
-  defaultRatePerSqYd: number;
+  eastRatePerSqYd: number;
+  westRatePerSqYd: number;
   statuses: Record<string, PlotStatus>;
   counts: {
     total: number;

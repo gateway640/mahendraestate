@@ -26,6 +26,7 @@ import {
   PROJECT_INFO,
   SITE_COORDS,
   SITE_MEDIA_ITEMS,
+  formatSqYdRate,
 } from "@/data/mahendraMeta";
 import { getEffectivePlotStatus, useMahendraStore } from "@/store/useMahendraStore";
 import type { InfoModalTab } from "@/types/plot";
@@ -42,7 +43,6 @@ export function InfoModal() {
   const setActiveModalTab = useMahendraStore((s) => s.setActiveModalTab);
   const statuses = useMahendraStore((s) => s.statuses);
   const localOverrides = useMahendraStore((s) => s.localOverrides);
-  const ratePerSqYd = useMahendraStore((s) => s.ratePerSqYd);
   const setGroundStyle = useMahendraStore((s) => s.setGroundStyle);
 
   const [mapLayer, setMapLayer] = useState<"satellite" | "osm">("satellite");
@@ -111,6 +111,7 @@ export function InfoModal() {
     <h1 style="margin:0;color:#fff">SRI MAHENDRA ESTATES (${PROJECT_INFO.brandTelugu})</h1>
     <p style="margin:6px 0 0;color:#f5b731;font-weight:700">${PROJECT_INFO.approval} · ${PROJECT_INFO.lpNo}</p>
     <p style="margin:4px 0 0;color:#e5e7eb">${PROJECT_INFO.locationFull}</p>
+    <p style="margin:4px 0 0;color:#fde68a;font-size:13px;font-weight:700">East Facing: ₹${PROJECT_INFO.eastRatePerSqYd.toLocaleString("en-IN")} / sq yd &nbsp;|&nbsp; West Facing: ₹${PROJECT_INFO.westRatePerSqYd.toLocaleString("en-IN")} / sq yd</p>
     <p style="margin:4px 0 0;color:#9ca3af;font-size:12px">Bookings & Site Visits: ${CONTACT_NUMBERS.map((c) => c.phone).join(" · ")}</p>
   </div>
   <div class="grid">
@@ -126,10 +127,10 @@ export function InfoModal() {
   <p>Verified GPS Coordinates: ${SITE_COORDS.lat.toFixed(6)}, ${SITE_COORDS.lng.toFixed(6)}</p>
   <h3>All 80 Plots Official KAUDA Schedule</h3>
   <table>
-    <thead><tr><th>Plot</th><th>Area (Sq.Yds)</th><th>Size</th><th>Facing</th><th>Status</th></tr></thead>
+    <thead><tr><th>Plot</th><th>Area (Sq.Yds)</th><th>Size</th><th>Facing</th><th>Sq.Yd. Rate</th><th>Status</th></tr></thead>
     <tbody>${MAHENDRA_PLOTS.map(
       (p) =>
-        `<tr><td>${p.id}</td><td>${p.areaSqYd.toFixed(2)}</td><td>${p.sizeLabel}</td><td>${p.facing}</td><td>${
+        `<tr><td>${p.id}</td><td>${p.areaSqYd.toFixed(2)}</td><td>${p.sizeLabel}</td><td>${p.facing}</td><td>${formatSqYdRate(p.facing)}</td><td>${
           stats.availIds.includes(p.id) ? "OPEN" : "BOOKED"
         }</td></tr>`
     ).join("")}</tbody>
@@ -379,7 +380,8 @@ export function InfoModal() {
                       ["Survey Nos.", PROJECT_INFO.surveyNos],
                       ["Area Breakdown", `Total ${PROJECT_INFO.totalAcres} AC · Parks ${PROJECT_INFO.openSpaceAcres} AC · Roads ${PROJECT_INFO.roadsAcres} AC · Utility ${PROJECT_INFO.utilityAcres} AC`],
                       ["Location", PROJECT_INFO.locationFull],
-                      ["Est. Rate", `₹${ratePerSqYd.toLocaleString("en-IN")} / sq yd (adjustable in plot calculator)`],
+                      ["East Facing Rate", `₹${PROJECT_INFO.eastRatePerSqYd.toLocaleString("en-IN")} / sq yd`],
+                      ["West Facing Rate", `₹${PROJECT_INFO.westRatePerSqYd.toLocaleString("en-IN")} / sq yd`],
                     ].map(([k, v]) => (
                       <tr key={k} className="bg-white/[0.02]">
                         <td className="px-4 py-2.5 font-semibold text-slate-400 w-40">{k}</td>

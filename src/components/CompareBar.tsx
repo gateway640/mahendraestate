@@ -2,7 +2,8 @@
 
 import { GitCompareArrows, X } from "lucide-react";
 import { PLOT_MAP } from "@/data/mahendraLayout";
-import { formatINR, getEffectivePlotStatus, useMahendraStore } from "@/store/useMahendraStore";
+import { formatSqYdRate } from "@/data/mahendraMeta";
+import { getEffectivePlotStatus, useMahendraStore } from "@/store/useMahendraStore";
 
 export function CompareBar() {
   const comparedPlotIds = useMahendraStore((s) => s.comparedPlotIds);
@@ -13,7 +14,6 @@ export function CompareBar() {
   const selectPlot = useMahendraStore((s) => s.selectPlot);
   const statuses = useMahendraStore((s) => s.statuses);
   const localOverrides = useMahendraStore((s) => s.localOverrides);
-  const ratePerSqYd = useMahendraStore((s) => s.ratePerSqYd);
 
   if (comparedPlotIds.length === 0) return null;
 
@@ -96,9 +96,8 @@ export function CompareBar() {
               },
               { label: "Area", render: (id: string) => `${PLOT_MAP[id]?.areaSqYd.toFixed(2)} sq yd` },
               {
-                label: "Est. Price",
-                render: (id: string) =>
-                  formatINR(Math.round((PLOT_MAP[id]?.areaSqYd ?? 0) * ratePerSqYd)),
+                label: "Sq. Yd. Rate",
+                render: (id: string) => formatSqYdRate(PLOT_MAP[id]?.facing),
               },
               { label: "Facing", render: (id: string) => PLOT_MAP[id]?.facing ?? "—" },
               { label: "Road", render: (id: string) => `${PLOT_MAP[id]?.roadWidthFt ?? 30}' CC` },

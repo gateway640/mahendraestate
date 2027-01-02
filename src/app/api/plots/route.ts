@@ -55,7 +55,8 @@ function buildPayload(
   return {
     source,
     updatedAt: new Date().toISOString(),
-    defaultRatePerSqYd: PROJECT_INFO.defaultRatePerSqYd,
+    eastRatePerSqYd: PROJECT_INFO.eastRatePerSqYd,
+    westRatePerSqYd: PROJECT_INFO.westRatePerSqYd,
     statuses,
     counts: { total: MAHENDRA_PLOTS.length, available, sold },
   };
